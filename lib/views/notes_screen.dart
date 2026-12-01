@@ -21,11 +21,24 @@ class _NotesScreenState extends State<NotesScreen> {
   String _searchQuery = '';
 
   @override
+  void initState() {
+    super.initState();
+
+    // Fetch the logged-in student's notes from Supabase.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<NoteViewModel>().fetchNotes();
+      }
+    });
+  }
+
+  @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
   }
 
+  // Open the screen used to create a new note.
   void _openAddNote() {
     Navigator.push(
       context,
@@ -35,6 +48,7 @@ class _NotesScreenState extends State<NotesScreen> {
     );
   }
 
+  // Open the screen used to edit an existing note.
   void _openEditNote(Note note) {
     Navigator.push(
       context,
@@ -44,6 +58,7 @@ class _NotesScreenState extends State<NotesScreen> {
     );
   }
 
+  // Ask for confirmation before deleting a note.
   void _deleteNote(Note note) {
     showDialog(
       context: context,
@@ -63,13 +78,26 @@ class _NotesScreenState extends State<NotesScreen> {
             child: const Text('Cancel'),
           ),
           TextButton(
-            onPressed: () {
-              context.read<NoteViewModel>().deleteNote(note.id);
+            onPressed: () async {
+              // Close the confirmation dialog.
               Navigator.pop(dialogContext);
 
+              // Delete the note from Supabase.
+              final success = await context
+                  .read<NoteViewModel>()
+                  .deleteNote(note.id);
+
+              if (!mounted) return;
+
+              // Display the result of the database operation.
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Note deleted successfully!'),
+                SnackBar(
+                  content: Text(
+                    success
+                        ? 'Note deleted successfully!'
+                        : context.read<NoteViewModel>().errorMessage ??
+                            'Unable to delete note.',
+                  ),
                 ),
               );
             },
@@ -83,6 +111,7 @@ class _NotesScreenState extends State<NotesScreen> {
     );
   }
 
+  // Select an icon based on the note's module.
   IconData _getModuleIcon(String module) {
     final value = module.toLowerCase();
 
@@ -105,6 +134,7 @@ class _NotesScreenState extends State<NotesScreen> {
     return Icons.description;
   }
 
+  // Build an individual note card.
   Widget _buildNoteCard(Note note) {
     return Container(
       width: double.infinity,
@@ -140,6 +170,7 @@ class _NotesScreenState extends State<NotesScreen> {
                 ),
               ),
 
+              // Open the edit or delete menu.
               PopupMenuButton<String>(
                 icon: const Icon(
                   Icons.more_vert,
@@ -234,6 +265,7 @@ class _NotesScreenState extends State<NotesScreen> {
     );
   }
 
+  // Display a message when no notes are available.
   Widget _buildEmptyState() {
     return Container(
       width: double.infinity,
@@ -254,6 +286,7 @@ class _NotesScreenState extends State<NotesScreen> {
             color: AppColors.lightPurple,
             size: 55,
           ),
+
           const SizedBox(height: 18),
 
           Text(
@@ -297,12 +330,51 @@ class _NotesScreenState extends State<NotesScreen> {
     );
   }
 
+  // Display an error and allow the student to try loading notes again.
+  Widget _buildErrorState(String message) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        children: [
+          const Icon(
+            Icons.error_outline,
+            color: Colors.redAccent,
+            size: 45,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Colors.white70),
+          ),
+          const SizedBox(height: 16),
+          ElevatedButton.icon(
+            onPressed: () {
+              context.read<NoteViewModel>().fetchNotes();
+            },
+            icon: const Icon(Icons.refresh),
+            label: const Text('Try Again'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Consumer<NoteViewModel>(
       builder: (context, viewModel, child) {
-        final filteredNotes =
-            viewModel.searchNotes(_searchQuery);
+        // Filter the notes using the current search query.
+        final filteredNotes = viewModel.searchNotes(_searchQuery);
 
         return SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -327,7 +399,7 @@ class _NotesScreenState extends State<NotesScreen> {
 
               const SizedBox(height: 25),
 
-              // SEARCH BAR
+              // Search notes by title, content or module.
               TextField(
                 controller: _searchController,
                 onChanged: (value) {
@@ -368,7 +440,7 @@ class _NotesScreenState extends State<NotesScreen> {
 
               const SizedBox(height: 25),
 
-              // NOTES HEADER
+              // Notes heading and create button.
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -384,7 +456,9 @@ class _NotesScreenState extends State<NotesScreen> {
                   ),
 
                   ElevatedButton.icon(
-                    onPressed: _openAddNote,
+                    onPressed: viewModel.isLoading
+                        ? null
+                        : _openAddNote,
                     icon: const Icon(Icons.add),
                     label: const Text('New Note'),
                     style: ElevatedButton.styleFrom(
@@ -397,7 +471,7 @@ class _NotesScreenState extends State<NotesScreen> {
 
               const SizedBox(height: 20),
 
-              // NOTES COUNT
+              // Show how many notes match the search.
               Text(
                 '${filteredNotes.length} ${filteredNotes.length == 1 ? 'note' : 'notes'} found',
                 style: const TextStyle(
@@ -408,9 +482,27 @@ class _NotesScreenState extends State<NotesScreen> {
 
               const SizedBox(height: 16),
 
-              // DYNAMIC NOTE CARDS
-              if (filteredNotes.isEmpty)
+              // Display the loading indicator during the initial fetch.
+              if (viewModel.isLoading && viewModel.notes.isEmpty)
+                const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(35),
+                    child: CircularProgressIndicator(
+                      color: AppColors.primary,
+                    ),
+                  ),
+                )
+
+              // Display a retry option if loading failed.
+              else if (viewModel.errorMessage != null &&
+                  viewModel.notes.isEmpty)
+                _buildErrorState(viewModel.errorMessage!)
+
+              // Display an empty state if the student has no notes.
+              else if (filteredNotes.isEmpty)
                 _buildEmptyState()
+
+              // Display notes retrieved from Supabase.
               else
                 ...filteredNotes.map(_buildNoteCard),
             ],
@@ -420,4 +512,3 @@ class _NotesScreenState extends State<NotesScreen> {
     );
   }
 }
-

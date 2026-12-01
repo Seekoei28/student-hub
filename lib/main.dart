@@ -1,10 +1,10 @@
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'constants/app_colors.dart';
-import 'views/dashboard_screen.dart';
-
+import 'config/supabase_config.dart';
+import 'views/auth/auth_gate.dart';
 import 'viewmodels/student_viewmodel.dart';
 import 'viewmodels/note_viewmodel.dart';
 import 'viewmodels/study_room_viewmodel.dart';
@@ -13,8 +13,16 @@ import 'viewmodels/notice_viewmodel.dart';
 import 'viewmodels/application_viewmodel.dart';
 import 'viewmodels/progress_viewmodel.dart';
 import 'viewmodels/goal_viewmodel.dart';
+import 'viewmodels/auth/auth_viewmodel.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Supabase.initialize(
+    url: SupabaseConfig.projectUrl,
+    publishableKey: SupabaseConfig.publishableKey,
+  );
+
   runApp(
     MultiProvider(
       providers: [
@@ -26,6 +34,9 @@ void main() {
         ChangeNotifierProvider(create: (_) => ApplicationViewModel()),
         ChangeNotifierProvider(create: (_) => ProgressViewModel()),
         ChangeNotifierProvider(create: (_) => GoalViewModel()),
+
+        // Authentication Provider
+        ChangeNotifierProvider(create: (_) => AuthViewModel()),
       ],
       child: const StudentHubApp(),
     ),
@@ -47,7 +58,7 @@ class StudentHubApp extends StatelessWidget {
           secondary: AppColors.lightPurple,
         ),
       ),
-      home: const DashboardScreen(),
+      home: const AuthGate(),
     );
   }
 }

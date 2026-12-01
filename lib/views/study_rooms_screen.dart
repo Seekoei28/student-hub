@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../constants/app_colors.dart';
 import '../models/study_room.dart';
@@ -17,9 +18,23 @@ class _StudyRoomsScreenState extends State<StudyRoomsScreen> {
   final TextEditingController _searchController =
       TextEditingController();
 
-  final String _studentId = 'student_001';
-
   String _searchQuery = '';
+
+  // Get the ID of the currently logged-in Supabase user.
+  String? get _studentId =>
+      Supabase.instance.client.auth.currentUser?.id;
+
+  @override
+  void initState() {
+    super.initState();
+
+    // Load study rooms when the screen first opens.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<StudyRoomViewModel>().fetchRooms();
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -27,6 +42,7 @@ class _StudyRoomsScreenState extends State<StudyRoomsScreen> {
     super.dispose();
   }
 
+  // Choose an icon based on the room's module.
   IconData _getRoomIcon(String module) {
     final value = module.toLowerCase();
 
@@ -50,6 +66,22 @@ class _StudyRoomsScreenState extends State<StudyRoomsScreen> {
     return Icons.groups;
   }
 
+  // Display a message to the user.
+  void _showMessage(String message, {bool isError = false}) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor:
+              isError ? Colors.redAccent : AppColors.primary,
+        ),
+      );
+  }
+
+  // Display the create study room dialog.
   void _showCreateRoomDialog() {
     final nameController = TextEditingController();
     final descriptionController = TextEditingController();
@@ -58,87 +90,134 @@ class _StudyRoomsScreenState extends State<StudyRoomsScreen> {
     showDialog(
       context: context,
       builder: (dialogContext) {
-        return AlertDialog(
-          backgroundColor: AppColors.card,
-          title: const Text(
-            'Create Study Room',
-            style: TextStyle(color: Colors.white),
-          ),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _dialogField(nameController, 'Room name'),
-                const SizedBox(height: 12),
-                _dialogField(
-                  descriptionController,
-                  'Description',
-                  maxLines: 3,
-                ),
-                const SizedBox(height: 12),
-                _dialogField(moduleController, 'Module'),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-                nameController.dispose();
-                descriptionController.dispose();
-                moduleController.dispose();
-              },
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
+        bool isCreating = false;
+
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              backgroundColor: AppColors.card,
+              title: const Text(
+                'Create Study Room',
+                style: TextStyle(color: Colors.white),
               ),
-              onPressed: () {
-                final name = nameController.text.trim();
-                final description =
-                    descriptionController.text.trim();
-                final module = moduleController.text.trim();
-
-                if (name.isEmpty ||
-                    description.isEmpty ||
-                    module.isEmpty) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Please complete all fields.'),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _dialogField(nameController, 'Room name'),
+                    const SizedBox(height: 12),
+                    _dialogField(
+                      descriptionController,
+                      'Description',
+                      maxLines: 3,
                     ),
-                  );
-                  return;
-                }
-
-                context.read<StudyRoomViewModel>().createRoom(
-                      name: name,
-                      description: description,
-                      module: module,
-                      createdBy: _studentId,
-                    );
-
-                Navigator.pop(dialogContext);
-
-                nameController.dispose();
-                descriptionController.dispose();
-                moduleController.dispose();
-
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Study room created successfully!'),
+                    const SizedBox(height: 12),
+                    _dialogField(moduleController, 'Module'),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: isCreating
+                      ? null
+                      : () {
+                          Navigator.pop(dialogContext);
+                          nameController.dispose();
+                          descriptionController.dispose();
+                          moduleController.dispose();
+                        },
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
                   ),
-                );
-              },
-              child: const Text('Create'),
-            ),
-          ],
+                  onPressed: isCreating
+                      ? null
+                      : () async {
+                          final name =
+                              nameController.text.trim();
+                          final description =
+                              descriptionController.text.trim();
+                          final module =
+                              moduleController.text.trim();
+
+                          if (name.isEmpty ||
+                              description.isEmpty ||
+                              module.isEmpty) {
+                            _showMessage(
+                              'Please complete all fields.',
+                              isError: true,
+                            );
+                            return;
+                          }
+
+                          setDialogState(() {
+                            isCreating = true;
+                          });
+
+                          final viewModel =
+                              context.read<StudyRoomViewModel>();
+
+                          // Save the new room to Supabase.
+                          final success =
+                              await viewModel.createRoom(
+                            name: name,
+                            description: description,
+                            module: module,
+                          );
+
+                         // Make sure both the screen and dialog are still active.
+if (!mounted || !dialogContext.mounted) return;
+
+if (success) {
+  Navigator.pop(dialogContext);
+
+                            nameController.dispose();
+                            descriptionController.dispose();
+                            moduleController.dispose();
+
+                            _showMessage(
+                              'Study room created successfully!',
+                            );
+                          } else {
+                            setDialogState(() {
+                              isCreating = false;
+                            });
+
+                            _showMessage(
+                              viewModel.errorMessage ??
+                                  'Could not create study room.',
+                              isError: true,
+                            );
+                          }
+                        },
+                  child: isCreating
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Text('Create'),
+                ),
+              ],
+            );
+          },
         );
       },
-    );
+    ).then((_) {
+      // Dispose controllers if the dialog is closed without creating.
+      nameController.dispose();
+      descriptionController.dispose();
+      moduleController.dispose();
+    });
   }
 
+  // Reusable text field for the create room dialog.
   Widget _dialogField(
     TextEditingController controller,
     String hint, {
@@ -160,28 +239,49 @@ class _StudyRoomsScreenState extends State<StudyRoomsScreen> {
     );
   }
 
-  void _toggleMembership(StudyRoom room, bool isJoined) {
-    final viewModel = context.read<StudyRoomViewModel>();
+  // Join or leave a study room through Supabase.
+  Future<void> _toggleMembership(
+    StudyRoom room,
+    bool isJoined,
+  ) async {
+    final studentId = _studentId;
 
-    if (isJoined) {
-      viewModel.leaveRoom(room.id, _studentId);
-    } else {
-      viewModel.joinRoom(room.id, _studentId);
+    if (studentId == null) {
+      _showMessage(
+        'Please log in to manage study rooms.',
+        isError: true,
+      );
+      return;
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          isJoined
-              ? 'You left ${room.name}.'
-              : 'You joined ${room.name}!',
-        ),
-      ),
-    );
+    final viewModel = context.read<StudyRoomViewModel>();
+
+    // Perform the appropriate database operation.
+    final success = isJoined
+        ? await viewModel.leaveRoom(room.id)
+        : await viewModel.joinRoom(room.id);
+
+    if (!mounted) return;
+
+    if (success) {
+      _showMessage(
+        isJoined
+            ? 'You left ${room.name}.'
+            : 'You joined ${room.name}!',
+      );
+    } else {
+      _showMessage(
+        viewModel.errorMessage ?? 'Something went wrong.',
+        isError: true,
+      );
+    }
   }
 
+  // Display additional information about a room.
   void _showRoomDetails(StudyRoom room) {
-    final isJoined = room.members.contains(_studentId);
+    final studentId = _studentId;
+    final isJoined =
+        studentId != null && room.members.contains(studentId);
 
     showDialog(
       context: context,
@@ -237,8 +337,11 @@ class _StudyRoomsScreenState extends State<StudyRoomsScreen> {
     );
   }
 
+  // Build an individual study room card.
   Widget _buildRoomCard(StudyRoom room) {
-    final isJoined = room.members.contains(_studentId);
+    final studentId = _studentId;
+    final isJoined =
+        studentId != null && room.members.contains(studentId);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 15),
@@ -312,8 +415,9 @@ class _StudyRoomsScreenState extends State<StudyRoomsScreen> {
                       child: const Text('Details'),
                     ),
                     ElevatedButton(
-                      onPressed: () =>
-                          _toggleMembership(room, isJoined),
+                      onPressed: studentId == null
+                          ? null
+                          : () => _toggleMembership(room, isJoined),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: isJoined
                             ? Colors.redAccent.withValues(alpha: 0.15)
@@ -339,6 +443,7 @@ class _StudyRoomsScreenState extends State<StudyRoomsScreen> {
     );
   }
 
+  // Display an empty state when no rooms match the search.
   Widget _buildEmptyState() {
     return Container(
       width: double.infinity,
@@ -378,15 +483,63 @@ class _StudyRoomsScreenState extends State<StudyRoomsScreen> {
     );
   }
 
+  // Display an error state with a retry option.
+  Widget _buildErrorState(StudyRoomViewModel viewModel) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(25),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(15),
+      ),
+      child: Column(
+        children: [
+          const Icon(
+            Icons.error_outline,
+            color: Colors.redAccent,
+            size: 45,
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'Could not load study rooms',
+            style: TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            viewModel.errorMessage ?? 'An unexpected error occurred.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Colors.white60),
+          ),
+          const SizedBox(height: 15),
+          ElevatedButton.icon(
+            onPressed: viewModel.fetchRooms,
+            icon: const Icon(Icons.refresh),
+            label: const Text('Try Again'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Consumer<StudyRoomViewModel>(
       builder: (context, viewModel, child) {
+        final studentId = _studentId;
+
         final filteredRooms =
             viewModel.searchRooms(_searchQuery);
 
-        final joinedCount =
-            viewModel.getJoinedRooms(_studentId).length;
+        final joinedCount = studentId == null
+            ? 0
+            : viewModel.getJoinedRooms(studentId).length;
 
         return SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -411,7 +564,7 @@ class _StudyRoomsScreenState extends State<StudyRoomsScreen> {
               ),
               const SizedBox(height: 25),
 
-              // BANNER
+              // Banner.
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(20),
@@ -453,7 +606,7 @@ class _StudyRoomsScreenState extends State<StudyRoomsScreen> {
 
               const SizedBox(height: 25),
 
-              // SUMMARY
+              // Summary cards.
               Row(
                 children: [
                   Expanded(
@@ -476,7 +629,7 @@ class _StudyRoomsScreenState extends State<StudyRoomsScreen> {
 
               const SizedBox(height: 25),
 
-              // SEARCH
+              // Search field.
               TextField(
                 controller: _searchController,
                 onChanged: (value) {
@@ -517,7 +670,7 @@ class _StudyRoomsScreenState extends State<StudyRoomsScreen> {
 
               const SizedBox(height: 25),
 
-              // SECTION HEADER
+              // Section heading and create button.
               Row(
                 children: [
                   const Expanded(
@@ -531,7 +684,9 @@ class _StudyRoomsScreenState extends State<StudyRoomsScreen> {
                     ),
                   ),
                   ElevatedButton.icon(
-                    onPressed: _showCreateRoomDialog,
+                    onPressed: _studentId == null
+                        ? null
+                        : _showCreateRoomDialog,
                     icon: const Icon(Icons.add, size: 18),
                     label: const Text('Create'),
                     style: ElevatedButton.styleFrom(
@@ -544,20 +699,33 @@ class _StudyRoomsScreenState extends State<StudyRoomsScreen> {
 
               const SizedBox(height: 18),
 
-              Text(
-                '${filteredRooms.length} rooms found',
-                style: const TextStyle(
-                  color: Colors.white54,
-                  fontSize: 12,
+              // Show loading, error or room information.
+              if (viewModel.isLoading && viewModel.rooms.isEmpty)
+                const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(35),
+                    child: CircularProgressIndicator(
+                      color: AppColors.lightPurple,
+                    ),
+                  ),
+                )
+              else if (viewModel.errorMessage != null &&
+                  viewModel.rooms.isEmpty)
+                _buildErrorState(viewModel)
+              else ...[
+                Text(
+                  '${filteredRooms.length} rooms found',
+                  style: const TextStyle(
+                    color: Colors.white54,
+                    fontSize: 12,
+                  ),
                 ),
-              ),
-
-              const SizedBox(height: 15),
-
-              if (filteredRooms.isEmpty)
-                _buildEmptyState()
-              else
-                ...filteredRooms.map(_buildRoomCard),
+                const SizedBox(height: 15),
+                if (filteredRooms.isEmpty)
+                  _buildEmptyState()
+                else
+                  ...filteredRooms.map(_buildRoomCard),
+              ],
             ],
           ),
         );
@@ -565,6 +733,7 @@ class _StudyRoomsScreenState extends State<StudyRoomsScreen> {
     );
   }
 
+  // Reusable summary card.
   Widget _buildSummaryCard(
     String title,
     String count,

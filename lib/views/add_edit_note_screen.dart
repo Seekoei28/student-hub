@@ -22,6 +22,9 @@ class _AddEditNoteScreenState extends State<AddEditNoteScreen> {
   late TextEditingController _contentController;
   late TextEditingController _moduleController;
 
+  // Prevents multiple submissions while saving.
+  bool _isSaving = false;
+
   bool get isEditing => widget.note != null;
 
   @override
@@ -46,37 +49,65 @@ class _AddEditNoteScreenState extends State<AddEditNoteScreen> {
     super.dispose();
   }
 
-  void _saveNote() {
-    if (!_formKey.currentState!.validate()) return;
+  // Saves a new note or updates an existing note in Supabase.
+  Future<void> _saveNote() async {
+    if (!_formKey.currentState!.validate() || _isSaving) return;
+
+    setState(() {
+      _isSaving = true;
+    });
 
     final viewModel = context.read<NoteViewModel>();
+    final messenger = ScaffoldMessenger.of(context);
+
+    bool success = false;
 
     if (isEditing) {
-      viewModel.updateNote(
+      success = await viewModel.updateNote(
         id: widget.note!.id,
         title: _titleController.text.trim(),
         content: _contentController.text.trim(),
         module: _moduleController.text.trim(),
       );
     } else {
-      viewModel.addNote(
+      success = await viewModel.addNote(
         title: _titleController.text.trim(),
         content: _contentController.text.trim(),
         module: _moduleController.text.trim(),
       );
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          isEditing
-              ? 'Note updated successfully!'
-              : 'Note created successfully!',
-        ),
-      ),
-    );
+    // Avoid using the screen's context if it has been disposed.
+    if (!mounted) return;
 
-    Navigator.pop(context);
+    setState(() {
+      _isSaving = false;
+    });
+
+    if (success) {
+      // Close the form only after Supabase confirms success.
+      Navigator.pop(context);
+
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            isEditing
+                ? 'Note updated successfully!'
+                : 'Note created successfully!',
+          ),
+        ),
+      );
+    } else {
+      // Keep the form open so the user can try again.
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            viewModel.errorMessage ?? 'Unable to save your note. Please try again.',
+          ),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    }
   }
 
   Widget _buildField({
@@ -141,7 +172,9 @@ class _AddEditNoteScreenState extends State<AddEditNoteScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                isEditing ? 'Update your study note' : 'Create a new study note',
+                isEditing
+                    ? 'Update your study note'
+                    : 'Create a new study note',
                 style: const TextStyle(
                   color: AppColors.lightPurple,
                   fontSize: 20,
@@ -175,12 +208,25 @@ class _AddEditNoteScreenState extends State<AddEditNoteScreen> {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
-                  onPressed: _saveNote,
-                  icon: Icon(
-                    isEditing ? Icons.update : Icons.save,
-                  ),
+                  onPressed: _isSaving ? null : _saveNote,
+                  icon: _isSaving
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Icon(
+                          isEditing ? Icons.update : Icons.save,
+                        ),
                   label: Text(
-                    isEditing ? 'Update Note' : 'Save Note',
+                    _isSaving
+                        ? 'Saving...'
+                        : isEditing
+                            ? 'Update Note'
+                            : 'Save Note',
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,

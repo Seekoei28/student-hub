@@ -1,107 +1,212 @@
 
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../models/study_room.dart';
 
 class StudyRoomViewModel extends ChangeNotifier {
- final List<StudyRoom> _rooms = [
-  StudyRoom(
-    id: 'room_001',
-    name: 'Flutter Development',
-    description: 'Learn Flutter and build mobile applications.',
-    module: 'Technical Programming',
-    createdBy: 'student_002',
-    members: ['student_002', 'student_003'],
-    createdAt: DateTime.now(),
-  ),
-  StudyRoom(
-    id: 'room_002',
-    name: 'Database Management',
-    description: 'Explore SQL, databases and data management.',
-    module: 'Database Management',
-    createdBy: 'student_003',
-    members: ['student_003'],
-    createdAt: DateTime.now(),
-  ),
-  StudyRoom(
-    id: 'room_003',
-    name: 'Software Engineering',
-    description: 'Discuss software development and project design.',
-    module: 'Software Engineering',
-    createdBy: 'student_004',
-    members: ['student_004', 'student_005', 'student_006'],
-    createdAt: DateTime.now(),
-  ),
-];
+  // Connect to the Supabase database.
+  final SupabaseClient _supabase = Supabase.instance.client;
 
+  // Stores study rooms retrieved from Supabase.
+  final List<StudyRoom> _rooms = [];
+
+  bool _isLoading = false;
+  String? _errorMessage;
+
+  // Expose rooms without allowing outside code to modify the list.
   List<StudyRoom> get rooms => List.unmodifiable(_rooms);
 
-  // Get rooms that a student has joined.
+  bool get isLoading => _isLoading;
+
+  String? get errorMessage => _errorMessage;
+
+  // Get the currently authenticated user's ID.
+  String? get _currentUserId {
+    return _supabase.auth.currentUser?.id;
+  }
+
+  // Fetch study rooms and their visible membership records.
+  Future<void> fetchRooms() async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final userId = _currentUserId;
+
+      if (userId == null) {
+        throw Exception('Please log in to view study rooms.');
+      }
+
+      // Retrieve all study rooms available to authenticated users.
+      final roomData = await _supabase
+          .from('study_rooms')
+          .select()
+          .order('created_at', ascending: false);
+
+      // Retrieve membership records visible under the current RLS policies.
+      final membershipData = await _supabase
+          .from('study_room_members')
+          .select('room_id, user_id');
+
+      // Group membership records by their room ID.
+      final Map<String, List<String>> membersByRoom = {};
+
+      for (final membership in membershipData) {
+        final roomId = membership['room_id'].toString();
+        final memberId = membership['user_id'].toString();
+
+        membersByRoom.putIfAbsent(roomId, () => []);
+        membersByRoom[roomId]!.add(memberId);
+      }
+
+      // Convert database records into StudyRoom objects.
+      final loadedRooms = (roomData as List).map((room) {
+        final roomId = room['id'].toString();
+
+        return StudyRoom.fromMap(
+          Map<String, dynamic>.from(room),
+          members: membersByRoom[roomId] ?? [],
+        );
+      }).toList();
+
+      _rooms
+        ..clear()
+        ..addAll(loadedRooms);
+    } catch (error) {
+      _errorMessage = error.toString();
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  // Get rooms that the specified student has joined.
   List<StudyRoom> getJoinedRooms(String studentId) {
     return _rooms
         .where((room) => room.members.contains(studentId))
         .toList();
   }
 
-  // Create a new study room.
-  void createRoom({
+  // Create a study room in Supabase.
+  Future<bool> createRoom({
     required String name,
     required String description,
     required String module,
-    required String createdBy,
-  }) {
-    final now = DateTime.now();
+  }) async {
+    try {
+      final userId = _currentUserId;
 
-    final room = StudyRoom(
-      id: now.microsecondsSinceEpoch.toString(),
-      name: name,
-      description: description,
-      module: module,
-      createdBy: createdBy,
-      members: [createdBy],
-      createdAt: now,
-    );
+      if (userId == null) {
+        throw Exception('Please log in before creating a room.');
+      }
 
-    _rooms.insert(0, room);
-    notifyListeners();
+      // Insert the new room. Supabase generates its UUID.
+      final roomData = await _supabase
+          .from('study_rooms')
+          .insert({
+            'name': name,
+            'description': description,
+            'subject': module,
+            'created_by': userId,
+          })
+          .select()
+          .single();
+
+      final roomId = roomData['id'].toString();
+
+      try {
+        // Automatically add the creator as the first room member.
+        await _supabase.from('study_room_members').insert({
+          'room_id': roomId,
+          'user_id': userId,
+        });
+      } catch (error) {
+        // Remove the room if its initial membership cannot be created.
+        await _supabase
+            .from('study_rooms')
+            .delete()
+            .eq('id', roomId);
+
+        rethrow;
+      }
+
+      // Refresh the list after successful creation.
+      await fetchRooms();
+
+      return true;
+    } catch (error) {
+      _errorMessage = error.toString();
+      notifyListeners();
+      return false;
+    }
   }
 
-  // Join an existing room.
-  void joinRoom(String roomId, String studentId) {
-    final index = _rooms.indexWhere((room) => room.id == roomId);
+  // Join an existing study room.
+  Future<bool> joinRoom(String roomId) async {
+    try {
+      final userId = _currentUserId;
 
-    if (index == -1) return;
+      if (userId == null) {
+        throw Exception('Please log in before joining a room.');
+      }
 
-    final room = _rooms[index];
+      // Check whether the user is already a member.
+      final existingMembership = await _supabase
+          .from('study_room_members')
+          .select('id')
+          .eq('room_id', roomId)
+          .eq('user_id', userId)
+          .maybeSingle();
 
-    if (room.members.contains(studentId)) return;
+      if (existingMembership != null) {
+        return true;
+      }
 
-    _rooms[index] = room.copyWith(
-      members: [...room.members, studentId],
-    );
+      // Add the authenticated user to the room.
+      await _supabase.from('study_room_members').insert({
+        'room_id': roomId,
+        'user_id': userId,
+      });
 
-    notifyListeners();
+      await fetchRooms();
+
+      return true;
+    } catch (error) {
+      _errorMessage = error.toString();
+      notifyListeners();
+      return false;
+    }
   }
 
   // Leave a study room.
-  void leaveRoom(String roomId, String studentId) {
-    final index = _rooms.indexWhere((room) => room.id == roomId);
+  Future<bool> leaveRoom(String roomId) async {
+    try {
+      final userId = _currentUserId;
 
-    if (index == -1) return;
+      if (userId == null) {
+        throw Exception('Please log in before leaving a room.');
+      }
 
-    final room = _rooms[index];
+      // Delete only the current user's membership.
+      await _supabase
+          .from('study_room_members')
+          .delete()
+          .eq('room_id', roomId)
+          .eq('user_id', userId);
 
-    if (!room.members.contains(studentId)) return;
+      await fetchRooms();
 
-    _rooms[index] = room.copyWith(
-      members: room.members
-          .where((member) => member != studentId)
-          .toList(),
-    );
-
-    notifyListeners();
+      return true;
+    } catch (error) {
+      _errorMessage = error.toString();
+      notifyListeners();
+      return false;
+    }
   }
 
-  // Search study rooms by name, description or module.
+  // Search rooms by name, description or module.
   List<StudyRoom> searchRooms(String query) {
     final searchQuery = query.toLowerCase().trim();
 
@@ -116,9 +221,29 @@ class StudyRoomViewModel extends ChangeNotifier {
     }).toList();
   }
 
-  // Delete a room.
-  void deleteRoom(String roomId) {
-    _rooms.removeWhere((room) => room.id == roomId);
-    notifyListeners();
+  // Delete a room. Only its creator can do this under our RLS policies.
+  Future<bool> deleteRoom(String roomId) async {
+    try {
+      final userId = _currentUserId;
+
+      if (userId == null) {
+        throw Exception('Please log in before deleting a room.');
+      }
+
+      await _supabase
+          .from('study_rooms')
+          .delete()
+          .eq('id', roomId)
+          .eq('created_by', userId);
+
+      // The database CASCADE rule removes associated memberships.
+      await fetchRooms();
+
+      return true;
+    } catch (error) {
+      _errorMessage = error.toString();
+      notifyListeners();
+      return false;
+    }
   }
 }

@@ -18,6 +18,34 @@ class StudyRoom {
     required this.createdAt,
   });
 
+  // Convert a Supabase record into a StudyRoom.
+  // Memberships are loaded separately from study_room_members.
+  factory StudyRoom.fromMap(
+    Map<String, dynamic> map, {
+    List<String> members = const [],
+  }) {
+    return StudyRoom(
+      id: map['id'].toString(),
+      name: map['name'] ?? '',
+      description: map['description'] ?? '',
+      module: map['subject'] ?? '',
+      createdBy: map['created_by'].toString(),
+      members: members,
+      createdAt: DateTime.parse(map['created_at'].toString()),
+    );
+  }
+
+  // Convert the room into a map for Supabase insertion.
+  Map<String, dynamic> toMap() {
+    return {
+      'name': name,
+      'description': description,
+      'subject': module,
+      'created_by': createdBy,
+    };
+  }
+
+  // Create an updated copy of the room.
   StudyRoom copyWith({
     String? name,
     String? description,
