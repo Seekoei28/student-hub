@@ -20,13 +20,16 @@ class _GoalsScreenState extends State<GoalsScreen> {
   Widget build(BuildContext context) {
     return Consumer<GoalViewModel>(
       builder: (context, viewModel, child) {
+        // Filter goals according to the selected category.
         final goals = viewModel.goals.where((goal) {
           if (_selectedFilter == 'Active') {
             return !goal.isCompleted;
           }
+
           if (_selectedFilter == 'Completed') {
             return goal.isCompleted;
           }
+
           return true;
         }).toList();
 
@@ -43,11 +46,14 @@ class _GoalsScreenState extends State<GoalsScreen> {
                   color: Colors.white,
                 ),
               ),
+
               const SizedBox(height: 8),
+
               const Text(
                 'Set targets, track progress and achieve your ambitions.',
                 style: TextStyle(color: Colors.white60),
               ),
+
               const SizedBox(height: 24),
 
               // SUMMARY CARDS
@@ -79,7 +85,9 @@ class _GoalsScreenState extends State<GoalsScreen> {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
-                  onPressed: () => _showGoalDialog(context),
+                  onPressed: viewModel.isLoading
+                      ? null
+                      : () => _showGoalDialog(context),
                   icon: const Icon(Icons.add),
                   label: const Text('Create New Goal'),
                   style: ElevatedButton.styleFrom(
@@ -118,7 +126,69 @@ class _GoalsScreenState extends State<GoalsScreen> {
               const SizedBox(height: 20),
 
               // GOAL LIST
-              if (goals.isEmpty)
+
+              // Show loading indicator while fetching goals.
+              if (viewModel.isLoading)
+                const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(30),
+                    child: CircularProgressIndicator(
+                      color: AppColors.lightPurple,
+                    ),
+                  ),
+                )
+
+              // Show database errors and allow retrying.
+              else if (viewModel.errorMessage != null)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(25),
+                  decoration: BoxDecoration(
+                    color: AppColors.card,
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  child: Column(
+                    children: [
+                      const Icon(
+                        Icons.cloud_off,
+                        color: Colors.orangeAccent,
+                        size: 40,
+                      ),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Unable to load goals',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        viewModel.errorMessage!,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Colors.white60,
+                          fontSize: 12,
+                        ),
+                      ),
+                      const SizedBox(height: 15),
+                      ElevatedButton.icon(
+                        onPressed: () {
+                          viewModel.fetchGoals();
+                        },
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Try Again'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+
+              // Show empty state when no goals exist.
+              else if (goals.isEmpty)
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(30),
@@ -150,6 +220,8 @@ class _GoalsScreenState extends State<GoalsScreen> {
                     ],
                   ),
                 )
+
+              // Display goals fetched from Supabase.
               else
                 ...goals.map(
                   (goal) => _GoalCard(
@@ -193,7 +265,7 @@ class _GoalsScreenState extends State<GoalsScreen> {
     DateTime deadline = goal?.deadline ??
         DateTime.now().add(const Duration(days: 7));
 
-    // Get the ViewModel BEFORE the asynchronous dialog.
+    // Get the ViewModel before opening the asynchronous dialog.
     final viewModel = context.read<GoalViewModel>();
 
     final result = await showDialog<bool>(
@@ -219,7 +291,9 @@ class _GoalsScreenState extends State<GoalsScreen> {
                         labelStyle: TextStyle(color: Colors.white60),
                       ),
                     ),
+
                     const SizedBox(height: 12),
+
                     TextField(
                       controller: descriptionController,
                       maxLines: 3,
@@ -229,7 +303,10 @@ class _GoalsScreenState extends State<GoalsScreen> {
                         labelStyle: TextStyle(color: Colors.white60),
                       ),
                     ),
+
                     const SizedBox(height: 15),
+
+                    // GOAL CATEGORY
                     DropdownButtonFormField<String>(
                       initialValue: category,
                       dropdownColor: AppColors.card,
@@ -238,14 +315,17 @@ class _GoalsScreenState extends State<GoalsScreen> {
                         labelText: 'Category',
                         labelStyle: TextStyle(color: Colors.white60),
                       ),
-                      items: ['Academic', 'Personal', 'Career', 'Health']
-                          .map(
-                            (item) => DropdownMenuItem(
-                              value: item,
-                              child: Text(item),
-                            ),
-                          )
-                          .toList(),
+                      items: [
+                        'Academic',
+                        'Personal',
+                        'Career',
+                        'Health',
+                      ].map(
+                        (item) => DropdownMenuItem(
+                          value: item,
+                          child: Text(item),
+                        ),
+                      ).toList(),
                       onChanged: (value) {
                         if (value != null) {
                           setDialogState(() {
@@ -254,7 +334,10 @@ class _GoalsScreenState extends State<GoalsScreen> {
                         }
                       },
                     ),
+
                     const SizedBox(height: 15),
+
+                    // DEADLINE PICKER
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       title: const Text(
@@ -291,7 +374,9 @@ class _GoalsScreenState extends State<GoalsScreen> {
               ),
               actions: [
                 TextButton(
-                  onPressed: () => Navigator.pop(dialogContext, false),
+                  onPressed: () {
+                    Navigator.pop(dialogContext, false);
+                  },
                   child: const Text('Cancel'),
                 ),
                 ElevatedButton(
@@ -313,14 +398,14 @@ class _GoalsScreenState extends State<GoalsScreen> {
 
     if (result == true && mounted) {
       if (goal == null) {
-        viewModel.addGoal(
+        await viewModel.addGoal(
           title: titleController.text.trim(),
           description: descriptionController.text.trim(),
           category: category,
           deadline: deadline,
         );
       } else {
-        viewModel.updateGoal(
+        await viewModel.updateGoal(
           goal.copyWith(
             title: titleController.text.trim(),
             description: descriptionController.text.trim(),
@@ -331,6 +416,7 @@ class _GoalsScreenState extends State<GoalsScreen> {
       }
     }
 
+    // Release the text controllers when the dialog is finished.
     titleController.dispose();
     descriptionController.dispose();
   }
@@ -356,11 +442,15 @@ class _GoalsScreenState extends State<GoalsScreen> {
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
+              onPressed: () {
+                Navigator.pop(dialogContext, false);
+              },
               child: const Text('Cancel'),
             ),
             ElevatedButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
+              onPressed: () {
+                Navigator.pop(dialogContext, true);
+              },
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.redAccent,
               ),
@@ -372,7 +462,7 @@ class _GoalsScreenState extends State<GoalsScreen> {
     );
 
     if (confirmed == true && mounted) {
-      viewModel.deleteGoal(goal.id);
+      await viewModel.deleteGoal(goal.id);
     }
   }
 }
@@ -448,6 +538,7 @@ class _GoalCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Calculate the number of days remaining.
     final daysRemaining =
         goal.deadline.difference(DateTime.now()).inDays;
 
@@ -474,6 +565,8 @@ class _GoalCard extends StatelessWidget {
                   ),
                 ),
               ),
+
+              // EDIT AND DELETE MENU
               PopupMenuButton<String>(
                 icon: const Icon(
                   Icons.more_vert,
@@ -503,12 +596,17 @@ class _GoalCard extends StatelessWidget {
               ),
             ],
           ),
+
           const SizedBox(height: 6),
+
           Text(
             goal.description,
             style: const TextStyle(color: Colors.white60),
           ),
+
           const SizedBox(height: 12),
+
+          // CATEGORY AND DEADLINE STATUS
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -542,7 +640,10 @@ class _GoalCard extends StatelessWidget {
               ),
             ],
           ),
+
           const SizedBox(height: 10),
+
+          // GOAL PROGRESS
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -559,6 +660,7 @@ class _GoalCard extends StatelessWidget {
               ),
             ],
           ),
+
           Slider(
             value: goal.progress.clamp(0.0, 1.0),
             min: 0,
@@ -567,6 +669,8 @@ class _GoalCard extends StatelessWidget {
             inactiveColor: Colors.white12,
             onChanged: goal.isCompleted ? null : onProgressChanged,
           ),
+
+          // MARK GOAL AS COMPLETED
           if (!goal.isCompleted)
             Align(
               alignment: Alignment.centerRight,
