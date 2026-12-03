@@ -176,12 +176,27 @@ class EventsScreen extends StatelessWidget {
                     onTap: () => eventViewModel.setCategory('Social'),
                   ),
                   _CategoryChip(
-                    title: 'Workshops',
+                    title: 'Workshop',
                     icon: Icons.computer,
                     selected:
-                        eventViewModel.selectedCategory == 'Workshops',
+                        eventViewModel.selectedCategory == 'Workshop',
                     onTap: () =>
-                        eventViewModel.setCategory('Workshops'),
+                        eventViewModel.setCategory('Workshop'),
+                  ),
+                  _CategoryChip(
+                    title: 'Career',
+                    icon: Icons.work,
+                    selected:
+                        eventViewModel.selectedCategory == 'Career',
+                    onTap: () => eventViewModel.setCategory('Career'),
+                  ),
+                  _CategoryChip(
+                    title: 'Competition',
+                    icon: Icons.emoji_events,
+                    selected:
+                        eventViewModel.selectedCategory == 'Competition',
+                    onTap: () =>
+                        eventViewModel.setCategory('Competition'),
                   ),
                   _CategoryChip(
                     title: 'Sports',
@@ -195,7 +210,7 @@ class EventsScreen extends StatelessWidget {
 
               const SizedBox(height: 30),
 
-              // UPCOMING EVENTS
+              // UPCOMING EVENTS HEADING
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -219,7 +234,69 @@ class EventsScreen extends StatelessWidget {
 
               const SizedBox(height: 15),
 
-              if (events.isEmpty)
+              // LOADING INDICATOR
+              if (eventViewModel.isLoading)
+                const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(30),
+                    child: CircularProgressIndicator(
+                      color: AppColors.lightPurple,
+                    ),
+                  ),
+                )
+
+              // DATABASE ERROR MESSAGE AND RETRY BUTTON
+              else if (eventViewModel.errorMessage != null)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(25),
+                  decoration: BoxDecoration(
+                    color: AppColors.card,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Column(
+                    children: [
+                      const Icon(
+                        Icons.cloud_off,
+                        color: Colors.orangeAccent,
+                        size: 40,
+                      ),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Unable to load events',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        eventViewModel.errorMessage!,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Colors.white60,
+                          fontSize: 12,
+                        ),
+                      ),
+                      const SizedBox(height: 15),
+                      ElevatedButton.icon(
+                        onPressed: () {
+                          eventViewModel.fetchEvents();
+                        },
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Try Again'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+
+              // EMPTY EVENT LIST
+              else if (events.isEmpty)
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(30),
@@ -252,6 +329,8 @@ class EventsScreen extends StatelessWidget {
                     ],
                   ),
                 )
+
+              // DISPLAY EVENTS FROM SUPABASE
               else
                 ...events.map((event) {
                   return _EventCard(
@@ -387,14 +466,20 @@ class _EventCard extends StatelessWidget {
     required this.onCancel,
   });
 
+  // Select an icon based on the event category.
   IconData get eventIcon {
     switch (event.category.toLowerCase()) {
       case 'academic':
         return Icons.school;
       case 'social':
         return Icons.groups;
+      case 'workshop':
       case 'workshops':
         return Icons.computer;
+      case 'career':
+        return Icons.work;
+      case 'competition':
+        return Icons.emoji_events;
       case 'sports':
         return Icons.sports_soccer;
       default:
@@ -402,6 +487,7 @@ class _EventCard extends StatelessWidget {
     }
   }
 
+  // Format the event date for display.
   String get formattedDate {
     const months = [
       'January',
@@ -512,7 +598,9 @@ class _EventCard extends StatelessWidget {
             child: ElevatedButton.icon(
               onPressed: isRegistered ? onCancel : onRegister,
               icon: Icon(
-                isRegistered ? Icons.cancel_outlined : Icons.event_available,
+                isRegistered
+                    ? Icons.cancel_outlined
+                    : Icons.event_available,
                 size: 18,
               ),
               label: Text(
@@ -540,6 +628,7 @@ class _EventCard extends StatelessWidget {
     );
   }
 
+  // Reusable row for event date, time and venue.
   Widget _eventDetail(IconData icon, String value) {
     return Row(
       children: [
