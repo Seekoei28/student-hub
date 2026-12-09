@@ -1,17 +1,44 @@
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/app_colors.dart';
 import '../viewmodels/progress_viewmodel.dart';
 
-class ProgressScreen extends StatelessWidget {
+class ProgressScreen extends StatefulWidget {
   const ProgressScreen({super.key});
+
+  @override
+  State<ProgressScreen> createState() => _ProgressScreenState();
+}
+
+class _ProgressScreenState extends State<ProgressScreen> {
+  @override
+  void initState() {
+    super.initState();
+
+    // Load the student's saved progress when the screen opens.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<ProgressViewModel>().loadProgress();
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     return Consumer<ProgressViewModel>(
       builder: (context, progress, child) {
+        // Display a loading indicator while Supabase loads the data.
+        if (progress.isLoading) {
+          return const Center(
+            child: CircularProgressIndicator(
+              color: AppColors.primary,
+            ),
+          );
+        }
+
         return SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: Column(
@@ -30,7 +57,28 @@ class ProgressScreen extends StatelessWidget {
                 'Track your academic performance and learning goals.',
                 style: TextStyle(color: Colors.white60),
               ),
-              const SizedBox(height: 25),
+              const SizedBox(height: 20),
+
+              // Display database errors when an operation fails.
+              if (progress.errorMessage != null)
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 20),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.red.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: Colors.redAccent.withValues(alpha: 0.4),
+                    ),
+                  ),
+                  child: Text(
+                    progress.errorMessage!,
+                    style: const TextStyle(
+                      color: Colors.redAccent,
+                    ),
+                  ),
+                ),
 
               // OVERALL PROGRESS
               Container(
@@ -68,7 +116,8 @@ class ProgressScreen extends StatelessWidget {
                         value: progress.overallProgress,
                         minHeight: 10,
                         backgroundColor: Colors.white24,
-                        valueColor: const AlwaysStoppedAnimation<Color>(
+                        valueColor:
+                            const AlwaysStoppedAnimation<Color>(
                           AppColors.lightPurple,
                         ),
                       ),
@@ -129,8 +178,8 @@ class ProgressScreen extends StatelessWidget {
                 children: [
                   Expanded(
                     child: ElevatedButton.icon(
-                      onPressed: () {
-                        progress.addStudyHours(1);
+                      onPressed: () async {
+                        await progress.addStudyHours(1);
                       },
                       icon: const Icon(Icons.add),
                       label: const Text('Add Study Hour'),
@@ -140,7 +189,7 @@ class ProgressScreen extends StatelessWidget {
                   Expanded(
                     child: ElevatedButton.icon(
                       onPressed: () {
-                        progress.recordStudySession();
+                        _showLogSessionDialog(context);
                       },
                       icon: const Icon(Icons.play_arrow),
                       label: const Text('Log Session'),
@@ -226,7 +275,6 @@ class ProgressScreen extends StatelessWidget {
               else
                 ...progress.completedTasks.map(
                   (task) => _buildCompletedTask(
-                    context,
                     task,
                     progress,
                   ),
@@ -238,7 +286,107 @@ class ProgressScreen extends StatelessWidget {
     );
   }
 
+  // --------------------------------------------------
+  // LOG STUDY SESSION
+  // --------------------------------------------------
+
+  // Ask the student how many minutes they studied.
+  Future<void> _showLogSessionDialog(
+    BuildContext context,
+  ) async {
+    // Get the ViewModel before opening the asynchronous dialog.
+    final progressViewModel = context.read<ProgressViewModel>();
+
+    final durationController = TextEditingController(text: '30');
+    String? validationError;
+
+    final duration = await showDialog<int>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (dialogContext, setDialogState) {
+            return AlertDialog(
+              backgroundColor: AppColors.card,
+              title: const Text(
+                'Log Study Session',
+                style: TextStyle(color: Colors.white),
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'How many minutes did you study?',
+                    style: TextStyle(color: Colors.white70),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: durationController,
+                    autofocus: true,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                    ],
+                    style: const TextStyle(color: Colors.white),
+                    decoration: InputDecoration(
+                      hintText: 'Enter minutes',
+                      suffixText: 'minutes',
+                      errorText: validationError,
+                    ),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    Navigator.pop(dialogContext);
+                  },
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    final minutes = int.tryParse(
+                      durationController.text.trim(),
+                    );
+
+                    if (minutes == null || minutes <= 0) {
+                      setDialogState(() {
+                        validationError =
+                            'Enter a valid duration greater than zero.';
+                      });
+                      return;
+                    }
+
+                    Navigator.pop(dialogContext, minutes);
+                  },
+                  child: const Text('Save Session'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    durationController.dispose();
+
+    // Stop if the screen was closed or the dialog was cancelled.
+    if (!mounted || duration == null) return;
+
+    await progressViewModel.recordStudySession(
+      durationMinutes: duration,
+    );
+  }
+
+  // --------------------------------------------------
+  // ADD COMPLETED TASK
+  // --------------------------------------------------
+
+  // Add a completed task to the database.
   Future<void> _showAddTaskDialog(BuildContext context) async {
+    // Get the ViewModel before opening the asynchronous dialog.
+    final progressViewModel = context.read<ProgressViewModel>();
+
     final controller = TextEditingController();
 
     final task = await showDialog<String>(
@@ -276,13 +424,18 @@ class ProgressScreen extends StatelessWidget {
 
     controller.dispose();
 
-    if (task != null && context.mounted) {
-      context.read<ProgressViewModel>().addCompletedTask(task);
-    }
+    // Stop if the screen was closed or the dialog was cancelled.
+    if (!mounted || task == null) return;
+
+    await progressViewModel.addCompletedTask(task);
   }
 
+  // --------------------------------------------------
+  // COMPLETED TASK ITEM
+  // --------------------------------------------------
+
+  // Display a completed task with an option to delete it.
   Widget _buildCompletedTask(
-    BuildContext context,
     String title,
     ProgressViewModel progress,
   ) {
@@ -321,6 +474,10 @@ class ProgressScreen extends StatelessWidget {
     );
   }
 }
+
+// --------------------------------------------------
+// STUDY STATISTICS CARD
+// --------------------------------------------------
 
 class _StatCard extends StatelessWidget {
   final String title;
@@ -376,7 +533,11 @@ class _StatCard extends StatelessWidget {
   }
 }
 
-class _ModuleProgressCard extends StatelessWidget {
+// --------------------------------------------------
+// MODULE PROGRESS CARD
+// --------------------------------------------------
+
+class _ModuleProgressCard extends StatefulWidget {
   final String module;
   final String code;
   final double progress;
@@ -388,6 +549,30 @@ class _ModuleProgressCard extends StatelessWidget {
     required this.progress,
     required this.onChanged,
   });
+
+  @override
+  State<_ModuleProgressCard> createState() =>
+      _ModuleProgressCardState();
+}
+
+class _ModuleProgressCardState extends State<_ModuleProgressCard> {
+  late double _sliderValue;
+
+  @override
+  void initState() {
+    super.initState();
+    _sliderValue = widget.progress.clamp(0.0, 1.0);
+  }
+
+  @override
+  void didUpdateWidget(covariant _ModuleProgressCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    // Keep the slider synchronized with the saved database value.
+    if (oldWidget.progress != widget.progress) {
+      _sliderValue = widget.progress.clamp(0.0, 1.0);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -406,7 +591,7 @@ class _ModuleProgressCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  module,
+                  widget.module,
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
@@ -414,7 +599,7 @@ class _ModuleProgressCard extends StatelessWidget {
                 ),
               ),
               Text(
-                '${(progress * 100).round()}%',
+                '${(_sliderValue * 100).round()}%',
                 style: const TextStyle(
                   color: AppColors.lightPurple,
                   fontWeight: FontWeight.bold,
@@ -424,7 +609,7 @@ class _ModuleProgressCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            code,
+            widget.code,
             style: const TextStyle(
               color: Colors.white54,
               fontSize: 12,
@@ -432,16 +617,24 @@ class _ModuleProgressCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Slider(
-            value: progress.clamp(0.0, 1.0),
+            value: _sliderValue,
             min: 0,
             max: 1,
             activeColor: AppColors.primary,
             inactiveColor: Colors.white12,
-            onChanged: onChanged,
+
+            // Update the visible slider while the student drags it.
+            onChanged: (value) {
+              setState(() {
+                _sliderValue = value;
+              });
+            },
+
+            // Save to Supabase once the student releases the slider.
+            onChangeEnd: widget.onChanged,
           ),
         ],
       ),
     );
   }
 }
-
