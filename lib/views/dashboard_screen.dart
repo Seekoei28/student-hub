@@ -5,6 +5,7 @@ import '../constants/app_colors.dart';
 import '../widgets/sidebar.dart';
 import '../widgets/stat_card.dart';
 import '../widgets/feature_card.dart';
+
 import 'study_rooms_screen.dart';
 import 'notes_screen.dart';
 import 'progress_screen.dart';
@@ -12,6 +13,7 @@ import 'goals_screen.dart';
 import 'events_screen.dart';
 import 'applications_screen.dart';
 import 'noticeboard_screen.dart';
+import 'notifications_screen.dart';
 import 'settings_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -27,16 +29,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   int selectedIndex = 0;
 
+  // Change the currently selected page.
   void changePage(int index) {
     setState(() {
       selectedIndex = index;
     });
 
+    // Close the mobile drawer after selecting a page.
     if (_scaffoldKey.currentState?.isDrawerOpen ?? false) {
       _scaffoldKey.currentState?.closeDrawer();
     }
   }
 
+  // Build the StudentHub sidebar.
   Widget buildSidebar() {
     return Container(
       width: 220,
@@ -92,6 +97,43 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  // Return the page selected in the sidebar.
+  Widget buildSelectedPage() {
+    switch (selectedIndex) {
+      case 0:
+        return const SingleChildScrollView(
+          padding: EdgeInsets.all(24),
+          child: DashboardContent(),
+        );
+      case 1:
+        return const StudyRoomsScreen();
+      case 2:
+        return const NotesScreen();
+      case 3:
+        return const ProgressScreen();
+      case 4:
+        return const GoalsScreen();
+      case 5:
+        return const EventsScreen();
+      case 6:
+        return const ApplicationsScreen();
+      case 7:
+        return const NoticeboardScreen();
+      case 8:
+        return const NotificationsScreen();
+      case 9:
+        return const SettingsScreen();
+      default:
+        return SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: SimplePage(
+            title: navigationItems[selectedIndex]['title'],
+            icon: navigationItems[selectedIndex]['icon'],
+          ),
+        );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -109,11 +151,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
             return Row(
               children: [
+                // Permanent sidebar on larger screens.
                 if (!isMobile) buildSidebar(),
 
                 Expanded(
                   child: Column(
                     children: [
+                      // Mobile navigation header.
                       if (isMobile)
                         Container(
                           color: AppColors.card,
@@ -148,37 +192,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           ),
                         ),
 
+                      // Each screen now receives the available space.
                       Expanded(
-                        child: SingleChildScrollView(
-                          padding: const EdgeInsets.all(24),
-                          
-
-child: selectedIndex == 0
-    ? const DashboardContent()
-    : selectedIndex == 1
-        ? const StudyRoomsScreen()
-        : selectedIndex == 2
-            ? const NotesScreen()
-            : selectedIndex == 3
-                ? const ProgressScreen()
-                : selectedIndex == 4
-                    ? const GoalsScreen()
-                    : selectedIndex == 5
-                        ? const EventsScreen()
-                        : selectedIndex == 6
-                            ? const ApplicationsScreen()
-                            : selectedIndex == 7
-                                ? const NoticeboardScreen()
-                                : selectedIndex == 8
-                                    ? const SettingsScreen()
-                                    : SimplePage(
-                                        title: navigationItems[selectedIndex]
-                                            ['title'],
-                                        icon: navigationItems[selectedIndex]
-                                            ['icon'],
-                                      ),
-
-                        ),
+                        child: buildSelectedPage(),
                       ),
                     ],
                   ),

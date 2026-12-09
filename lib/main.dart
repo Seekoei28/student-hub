@@ -2,9 +2,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
 import 'constants/app_colors.dart';
 import 'config/supabase_config.dart';
 import 'views/auth/auth_gate.dart';
+
 import 'viewmodels/student_viewmodel.dart';
 import 'viewmodels/note_viewmodel.dart';
 import 'viewmodels/study_room_viewmodel.dart';
@@ -13,11 +15,13 @@ import 'viewmodels/notice_viewmodel.dart';
 import 'viewmodels/application_viewmodel.dart';
 import 'viewmodels/progress_viewmodel.dart';
 import 'viewmodels/goal_viewmodel.dart';
+import 'viewmodels/notification_viewmodel.dart';
 import 'viewmodels/auth/auth_viewmodel.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // Initialise Supabase before starting the application.
   await Supabase.initialize(
     url: SupabaseConfig.projectUrl,
     publishableKey: SupabaseConfig.publishableKey,
@@ -34,6 +38,11 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (_) => ApplicationViewModel()),
         ChangeNotifierProvider(create: (_) => ProgressViewModel()),
         ChangeNotifierProvider(create: (_) => GoalViewModel()),
+
+        // Notifications Provider
+        ChangeNotifierProvider(
+          create: (_) => NotificationViewModel(),
+        ),
 
         // Authentication Provider
         ChangeNotifierProvider(create: (_) => AuthViewModel()),

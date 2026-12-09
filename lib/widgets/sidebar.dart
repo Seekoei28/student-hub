@@ -12,6 +12,10 @@ const List<Map<String, dynamic>> navigationItems = [
   {'title': 'Events', 'icon': Icons.event},
   {'title': 'Applications', 'icon': Icons.assignment},
   {'title': 'Noticeboard', 'icon': Icons.campaign},
+
+  // Notifications navigation option
+  {'title': 'Notifications', 'icon': Icons.notifications},
+
   {'title': 'Settings', 'icon': Icons.settings},
 ];
 
