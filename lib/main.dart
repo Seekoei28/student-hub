@@ -17,6 +17,7 @@ import 'viewmodels/progress_viewmodel.dart';
 import 'viewmodels/goal_viewmodel.dart';
 import 'viewmodels/notification_viewmodel.dart';
 import 'viewmodels/module_viewmodel.dart';
+import 'viewmodels/assignment_viewmodel.dart';
 import 'viewmodels/auth/auth_viewmodel.dart';
 
 Future<void> main() async {
@@ -48,6 +49,11 @@ Future<void> main() async {
         // Module Registration Provider.
         ChangeNotifierProvider(
           create: (_) => ModuleViewModel(),
+        ),
+
+        // Assignments Provider.
+        ChangeNotifierProvider(
+          create: (_) => AssignmentViewModel(),
         ),
 
         // Authentication Provider.

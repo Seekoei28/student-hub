@@ -12,11 +12,13 @@ import '../viewmodels/student_viewmodel.dart';
 import '../viewmodels/progress_viewmodel.dart';
 import '../viewmodels/event_viewmodel.dart';
 import '../viewmodels/module_viewmodel.dart';
+import '../viewmodels/assignment_viewmodel.dart';
 
 import 'study_rooms_screen.dart';
 import 'notes_screen.dart';
 import 'progress_screen.dart';
 import 'module_registration_screen.dart';
+import 'assignments_screen.dart';
 import 'goals_screen.dart';
 import 'events_screen.dart';
 import 'applications_screen.dart';
@@ -49,6 +51,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       context.read<ProgressViewModel>().loadProgress();
       context.read<EventViewModel>().fetchEvents();
       context.read<ModuleViewModel>().loadModules();
+      context.read<AssignmentViewModel>().loadAssignments();
     });
   }
 
@@ -107,9 +110,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (!mounted) return;
 
     if (!authViewModel.isAuthenticated) {
-      // Clear locally stored student data after logout.
+      // Clear locally stored data after logout.
       studentViewModel.clearStudent();
       context.read<ModuleViewModel>().clearModules();
+      context.read<AssignmentViewModel>().clearAssignments();
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -179,7 +183,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           padding: const EdgeInsets.all(24),
           child: DashboardContent(
             onNotificationsTap: () {
-              changePage(9);
+              changePage(10);
             },
           ),
         );
@@ -197,21 +201,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
         return const ModuleRegistrationScreen();
 
       case 5:
-        return const GoalsScreen();
+        return const AssignmentsScreen();
 
       case 6:
-        return const EventsScreen();
+        return const GoalsScreen();
 
       case 7:
-        return const ApplicationsScreen();
+        return const EventsScreen();
 
       case 8:
-        return const NoticeboardScreen();
+        return const ApplicationsScreen();
 
       case 9:
-        return const NotificationsScreen();
+        return const NoticeboardScreen();
 
       case 10:
+        return const NotificationsScreen();
+
+      case 11:
         return const SettingsScreen();
 
       default:
@@ -320,6 +327,9 @@ class DashboardContent extends StatelessWidget {
     // Listen for registered module changes.
     final moduleViewModel = context.watch<ModuleViewModel>();
 
+    // Listen for assignment changes from Supabase.
+    final assignmentViewModel = context.watch<AssignmentViewModel>();
+
     // Get the student's actual name.
     final String studentName =
         studentViewModel.student?.fullName.trim() ?? '';
@@ -339,6 +349,10 @@ class DashboardContent extends StatelessWidget {
     // Get the actual number of registered modules.
     final int registeredModules =
         moduleViewModel.registeredModulesCount;
+
+    // Get the actual number of assignments that are not submitted.
+    final int activeAssignments =
+        assignmentViewModel.activeAssignmentsCount;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -448,9 +462,13 @@ class DashboardContent extends StatelessWidget {
                   : upcomingEvents.toString(),
               icon: Icons.calendar_month,
             ),
-            const StatCard(
-              title: 'Assignments',
-              value: '2',
+            StatCard(
+              title: 'Active Assignments',
+              value: assignmentViewModel.isLoading
+                  ? '...'
+                  : assignmentViewModel.errorMessage != null
+                      ? '—'
+                      : activeAssignments.toString(),
               icon: Icons.assignment_turned_in,
             ),
           ],

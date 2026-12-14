@@ -9,15 +9,18 @@ const List<Map<String, dynamic>> navigationItems = [
   {'title': 'My Notes', 'icon': Icons.description},
   {'title': 'Progress', 'icon': Icons.trending_up},
 
-  // Module registration navigation option.
+  // Module registration.
   {'title': 'Module Registration', 'icon': Icons.menu_book},
+
+  // Assignments management.
+  {'title': 'Assignments', 'icon': Icons.assignment_turned_in},
 
   {'title': 'Goals', 'icon': Icons.flag},
   {'title': 'Events', 'icon': Icons.event},
   {'title': 'Applications', 'icon': Icons.assignment},
   {'title': 'Noticeboard', 'icon': Icons.campaign},
 
-  // Notifications navigation option.
+  // Notifications.
   {'title': 'Notifications', 'icon': Icons.notifications},
 
   {'title': 'Settings', 'icon': Icons.settings},
