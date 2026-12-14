@@ -31,16 +31,31 @@ class EventViewModel extends ChangeNotifier {
 
   String get selectedCategory => _selectedCategory;
 
+  // Return only events that have not started yet.
+  List<Event> get upcomingEvents {
+    final now = DateTime.now();
+
+    return _events
+        .where((event) => event.date.isAfter(now))
+        .toList();
+  }
+
   // Return events the current student has registered for.
+  // This includes past and future registered events.
   List<Event> get registeredEvents {
     return _events
         .where((event) => event.attendees.contains(_studentId))
         .toList();
   }
 
+  // Count all events stored in the database.
   int get totalEvents => _events.length;
 
+  // Count only the current student's registrations.
   int get registeredCount => registeredEvents.length;
+
+  // Count only future events for the Dashboard.
+  int get upcomingEventsCount => upcomingEvents.length;
 
   // Load events automatically when the ViewModel is created.
   EventViewModel() {
@@ -94,7 +109,6 @@ class EventViewModel extends ChangeNotifier {
             );
           })
           .toList();
-
     } catch (error) {
       _errorMessage = 'Failed to load campus events: $error';
       debugPrint(_errorMessage);
@@ -211,9 +225,9 @@ class EventViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Apply the selected category and search filters.
+  // Apply search and category filters to future events only.
   List<Event> get filteredEvents {
-    return _events.where((event) {
+    return upcomingEvents.where((event) {
       final matchesCategory = _selectedCategory == 'All' ||
           event.category.toLowerCase() ==
               _selectedCategory.toLowerCase();

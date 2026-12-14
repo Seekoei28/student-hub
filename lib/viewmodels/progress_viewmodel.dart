@@ -6,7 +6,7 @@ class ProgressViewModel extends ChangeNotifier {
   // Connect to the Supabase database.
   final SupabaseClient _supabase = Supabase.instance.client;
 
-  // Loading and error states for the Progress screen.
+  // Loading and error states.
   bool _isLoading = false;
   String? _errorMessage;
 
@@ -18,7 +18,7 @@ class ProgressViewModel extends ChangeNotifier {
   int _longestStreak = 0;
   DateTime? _lastStudyDate;
 
-  // These are the modules displayed on the Progress screen.
+  // Modules displayed on the Progress screen.
   final List<String> _moduleCodes = [
     'TPG316C',
     'SOD316C',
@@ -26,7 +26,7 @@ class ProgressViewModel extends ChangeNotifier {
     'ITS316C',
   ];
 
-  // Module progress is stored as a percentage between 0.0 and 1.0.
+  // Module progress is stored between 0.0 and 1.0.
   final Map<String, double> _moduleProgress = {
     'TPG316C': 0.0,
     'SOD316C': 0.0,
@@ -34,7 +34,11 @@ class ProgressViewModel extends ChangeNotifier {
     'ITS316C': 0.0,
   };
 
-  // Completed tasks are loaded from the completed_tasks table.
+  // Keep track of modules that have saved records in Supabase.
+  // A saved module with 0% progress still counts.
+  final Set<String> _savedModuleCodes = {};
+
+  // Completed tasks loaded from Supabase.
   final List<String> _completedTasks = [];
 
   // --------------------------------------------------
@@ -62,16 +66,18 @@ class ProgressViewModel extends ChangeNotifier {
   List<String> get completedTasks =>
       List.unmodifiable(_completedTasks);
 
-  // Overall progress is calculated from the average module progress.
+  // Calculate overall progress using only modules
+  // that have saved records in Supabase.
   double get overallProgress {
-    if (_moduleProgress.isEmpty) return 0.0;
+    if (_savedModuleCodes.isEmpty) return 0.0;
 
-    final total = _moduleProgress.values.fold<double>(
-      0.0,
-      (sum, progress) => sum + progress,
-    );
+    double total = 0.0;
 
-    return total / _moduleProgress.length;
+    for (final code in _savedModuleCodes) {
+      total += _moduleProgress[code] ?? 0.0;
+    }
+
+    return total / _savedModuleCodes.length;
   }
 
   // --------------------------------------------------
@@ -83,7 +89,9 @@ class ProgressViewModel extends ChangeNotifier {
     final user = _supabase.auth.currentUser;
 
     if (user == null) {
-      throw Exception('Please sign in to view your academic progress.');
+      throw Exception(
+        'Please sign in to view your academic progress.',
+      );
     }
 
     return user.id;
@@ -93,7 +101,7 @@ class ProgressViewModel extends ChangeNotifier {
   // LOAD PROGRESS FROM SUPABASE
   // --------------------------------------------------
 
-  // Call this method when the Progress screen opens.
+  // Load progress when the Progress screen opens.
   Future<void> loadProgress() async {
     _isLoading = true;
     _errorMessage = null;
@@ -113,16 +121,25 @@ class ProgressViewModel extends ChangeNotifier {
         _moduleProgress[code] = 0.0;
       }
 
+      // Clear the previous list of saved modules.
+      _savedModuleCodes.clear();
+
       for (final row in moduleRows) {
         final moduleName = row['module_name'] as String;
+
         final savedProgress =
             (row['progress'] as num).toDouble();
 
         if (_moduleProgress.containsKey(moduleName)) {
-          // The database stores percentages from 0 to 100.
-          // Flutter displays progress from 0.0 to 1.0.
+          // Database stores percentages from 0 to 100.
+          // Flutter uses values from 0.0 to 1.0.
           _moduleProgress[moduleName] =
-              (savedProgress / 100).clamp(0.0, 1.0);
+              (savedProgress / 100)
+                  .clamp(0.0, 1.0)
+                  .toDouble();
+
+          // Remember that this module has a saved record.
+          _savedModuleCodes.add(moduleName);
         }
       }
 
@@ -138,7 +155,7 @@ class ProgressViewModel extends ChangeNotifier {
         _completedTasks.add(row['title'] as String);
       }
 
-      // Load all study sessions to calculate study time.
+      // Load study sessions.
       final sessionRows = await _supabase
           .from('study_sessions')
           .select('duration_minutes')
@@ -149,7 +166,7 @@ class ProgressViewModel extends ChangeNotifier {
 
       for (final row in sessionRows) {
         _totalStudyMinutes +=
-            row['duration_minutes'] as int;
+            (row['duration_minutes'] as num).toInt();
       }
 
       // Load the student's study streak.
@@ -162,8 +179,11 @@ class ProgressViewModel extends ChangeNotifier {
           .maybeSingle();
 
       if (streakRow != null) {
-        _currentStreak = streakRow['current_streak'] as int;
-        _longestStreak = streakRow['longest_streak'] as int;
+        _currentStreak =
+            (streakRow['current_streak'] as num).toInt();
+
+        _longestStreak =
+            (streakRow['longest_streak'] as num).toInt();
 
         final lastDate = streakRow['last_study_date'];
 
@@ -176,7 +196,8 @@ class ProgressViewModel extends ChangeNotifier {
         _lastStudyDate = null;
       }
     } catch (error) {
-      _errorMessage = 'Could not load academic progress: $error';
+      _errorMessage =
+          'Could not load academic progress: $error';
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -196,7 +217,9 @@ class ProgressViewModel extends ChangeNotifier {
     try {
       final userId = _getUserId();
 
-      final safeProgress = progress.clamp(0.0, 1.0);
+      // Keep progress between 0.0 and 1.0.
+      final safeProgress =
+          progress.clamp(0.0, 1.0).toDouble();
 
       // Save the percentage as a value between 0 and 100.
       await _supabase.from('module_progress').upsert(
@@ -209,10 +232,16 @@ class ProgressViewModel extends ChangeNotifier {
       );
 
       _moduleProgress[code] = safeProgress;
+
+      // Include this module in the overall calculation.
+      _savedModuleCodes.add(code);
+
       _errorMessage = null;
       notifyListeners();
     } catch (error) {
-      _errorMessage = 'Could not update module progress: $error';
+      _errorMessage =
+          'Could not update module progress: $error';
+
       notifyListeners();
     }
   }
@@ -221,9 +250,7 @@ class ProgressViewModel extends ChangeNotifier {
   // RECORD STUDY SESSIONS
   // --------------------------------------------------
 
-  // Save a study session with its actual duration in minutes.
-  // The default of 1 minute keeps the existing screen call
-  // working temporarily. We will update the screen next.
+  // Save a study session with its duration in minutes.
   Future<void> recordStudySession({
     int durationMinutes = 1,
     String? subject,
@@ -239,22 +266,24 @@ class ProgressViewModel extends ChangeNotifier {
         'duration_minutes': durationMinutes,
       });
 
-      // Update the displayed statistics after saving.
+      // Update displayed statistics.
       _totalStudyMinutes += durationMinutes;
       _studySessions++;
 
       _errorMessage = null;
       notifyListeners();
 
-      // Update the student's streak after a successful session.
+      // Update the student's streak.
       await _updateStreakAfterSession(userId);
     } catch (error) {
-      _errorMessage = 'Could not save study session: $error';
+      _errorMessage =
+          'Could not save study session: $error';
+
       notifyListeners();
     }
   }
 
-  // Add study hours by saving an actual study session.
+  // Add study hours by recording a study session.
   Future<void> addStudyHours(int hours) async {
     if (hours <= 0) return;
 
@@ -289,7 +318,9 @@ class ProgressViewModel extends ChangeNotifier {
       _errorMessage = null;
       notifyListeners();
     } catch (error) {
-      _errorMessage = 'Could not save completed task: $error';
+      _errorMessage =
+          'Could not save completed task: $error';
+
       notifyListeners();
     }
   }
@@ -310,7 +341,9 @@ class ProgressViewModel extends ChangeNotifier {
       _errorMessage = null;
       notifyListeners();
     } catch (error) {
-      _errorMessage = 'Could not delete completed task: $error';
+      _errorMessage =
+          'Could not delete completed task: $error';
+
       notifyListeners();
     }
   }
@@ -320,7 +353,9 @@ class ProgressViewModel extends ChangeNotifier {
   // --------------------------------------------------
 
   // Update the streak automatically after a study session.
-  Future<void> _updateStreakAfterSession(String userId) async {
+  Future<void> _updateStreakAfterSession(
+    String userId,
+  ) async {
     final today = DateTime.now();
 
     final todayDate = DateTime(
@@ -340,13 +375,14 @@ class ProgressViewModel extends ChangeNotifier {
         _lastStudyDate!.day,
       );
 
-      final difference = todayDate.difference(previousDate).inDays;
+      final difference =
+          todayDate.difference(previousDate).inDays;
 
       if (difference == 0) {
-        // Multiple sessions on the same day do not increase the streak.
+        // Multiple sessions on the same day do not increase streak.
         newStreak = _currentStreak;
       } else if (difference == 1) {
-        // Studying on the following day increases the streak.
+        // Studying the following day increases the streak.
         newStreak = _currentStreak + 1;
       } else {
         // A missed day resets the current streak.
@@ -359,7 +395,8 @@ class ProgressViewModel extends ChangeNotifier {
             ? newStreak
             : _longestStreak;
 
-    final dateString = todayDate.toIso8601String().split('T').first;
+    final dateString =
+        todayDate.toIso8601String().split('T').first;
 
     await _supabase.from('study_streaks').upsert(
       {
@@ -390,7 +427,8 @@ class ProgressViewModel extends ChangeNotifier {
 
       final today = DateTime.now();
 
-      final dateString = today.toIso8601String().split('T').first;
+      final dateString =
+          today.toIso8601String().split('T').first;
 
       await _supabase.from('study_streaks').upsert(
         {
@@ -409,7 +447,9 @@ class ProgressViewModel extends ChangeNotifier {
       _errorMessage = null;
       notifyListeners();
     } catch (error) {
-      _errorMessage = 'Could not update study streak: $error';
+      _errorMessage =
+          'Could not update study streak: $error';
+
       notifyListeners();
     }
   }

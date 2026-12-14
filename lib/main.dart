@@ -16,6 +16,7 @@ import 'viewmodels/application_viewmodel.dart';
 import 'viewmodels/progress_viewmodel.dart';
 import 'viewmodels/goal_viewmodel.dart';
 import 'viewmodels/notification_viewmodel.dart';
+import 'viewmodels/module_viewmodel.dart';
 import 'viewmodels/auth/auth_viewmodel.dart';
 
 Future<void> main() async {
@@ -39,12 +40,17 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (_) => ProgressViewModel()),
         ChangeNotifierProvider(create: (_) => GoalViewModel()),
 
-        // Notifications Provider
+        // Notifications Provider.
         ChangeNotifierProvider(
           create: (_) => NotificationViewModel(),
         ),
 
-        // Authentication Provider
+        // Module Registration Provider.
+        ChangeNotifierProvider(
+          create: (_) => ModuleViewModel(),
+        ),
+
+        // Authentication Provider.
         ChangeNotifierProvider(create: (_) => AuthViewModel()),
       ],
       child: const StudentHubApp(),

@@ -1,14 +1,22 @@
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../constants/app_colors.dart';
 import '../widgets/sidebar.dart';
 import '../widgets/stat_card.dart';
 import '../widgets/feature_card.dart';
 
+import '../viewmodels/auth/auth_viewmodel.dart';
+import '../viewmodels/student_viewmodel.dart';
+import '../viewmodels/progress_viewmodel.dart';
+import '../viewmodels/event_viewmodel.dart';
+import '../viewmodels/module_viewmodel.dart';
+
 import 'study_rooms_screen.dart';
 import 'notes_screen.dart';
 import 'progress_screen.dart';
+import 'module_registration_screen.dart';
 import 'goals_screen.dart';
 import 'events_screen.dart';
 import 'applications_screen.dart';
@@ -29,6 +37,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   int selectedIndex = 0;
 
+  @override
+  void initState() {
+    super.initState();
+
+    // Load the student's data when the Dashboard first opens.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+
+      context.read<StudentViewModel>().fetchStudentProfile();
+      context.read<ProgressViewModel>().loadProgress();
+      context.read<EventViewModel>().fetchEvents();
+      context.read<ModuleViewModel>().loadModules();
+    });
+  }
+
   // Change the currently selected page.
   void changePage(int index) {
     setState(() {
@@ -38,6 +61,63 @@ class _DashboardScreenState extends State<DashboardScreen> {
     // Close the mobile drawer after selecting a page.
     if (_scaffoldKey.currentState?.isDrawerOpen ?? false) {
       _scaffoldKey.currentState?.closeDrawer();
+    }
+  }
+
+  // Handle logout using the existing AuthViewModel.
+  Future<void> logout() async {
+    final shouldLogout = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: AppColors.card,
+          title: const Text('Logout'),
+          content: const Text(
+            'Are you sure you want to log out of StudentHub?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, false);
+              },
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+              ),
+              onPressed: () {
+                Navigator.pop(dialogContext, true);
+              },
+              child: const Text('Logout'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (shouldLogout != true || !mounted) return;
+
+    final authViewModel = context.read<AuthViewModel>();
+    final studentViewModel = context.read<StudentViewModel>();
+
+    // Sign out through Supabase.
+    await authViewModel.signOut();
+
+    if (!mounted) return;
+
+    if (!authViewModel.isAuthenticated) {
+      // Clear locally stored student data after logout.
+      studentViewModel.clearStudent();
+      context.read<ModuleViewModel>().clearModules();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            authViewModel.errorMessage ?? 'Unable to log out.',
+          ),
+        ),
+      );
     }
   }
 
@@ -84,13 +164,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           SidebarItem(
             icon: Icons.logout,
             title: 'Logout',
-            onTap: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Logout will be connected later.'),
-                ),
-              );
-            },
+            onTap: logout,
           ),
         ],
       ),
@@ -101,28 +175,45 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget buildSelectedPage() {
     switch (selectedIndex) {
       case 0:
-        return const SingleChildScrollView(
-          padding: EdgeInsets.all(24),
-          child: DashboardContent(),
+        return SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: DashboardContent(
+            onNotificationsTap: () {
+              changePage(9);
+            },
+          ),
         );
+
       case 1:
         return const StudyRoomsScreen();
+
       case 2:
         return const NotesScreen();
+
       case 3:
         return const ProgressScreen();
+
       case 4:
-        return const GoalsScreen();
+        return const ModuleRegistrationScreen();
+
       case 5:
-        return const EventsScreen();
+        return const GoalsScreen();
+
       case 6:
-        return const ApplicationsScreen();
+        return const EventsScreen();
+
       case 7:
-        return const NoticeboardScreen();
+        return const ApplicationsScreen();
+
       case 8:
-        return const NotificationsScreen();
+        return const NoticeboardScreen();
+
       case 9:
+        return const NotificationsScreen();
+
+      case 10:
         return const SettingsScreen();
+
       default:
         return SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -151,13 +242,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
             return Row(
               children: [
-                // Permanent sidebar on larger screens.
                 if (!isMobile) buildSidebar(),
 
                 Expanded(
                   child: Column(
                     children: [
-                      // Mobile navigation header.
                       if (isMobile)
                         Container(
                           color: AppColors.card,
@@ -192,7 +281,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           ),
                         ),
 
-                      // Each screen now receives the available space.
+                      // Each screen receives the available space.
                       Expanded(
                         child: buildSelectedPage(),
                       ),
@@ -210,16 +299,53 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
 // DASHBOARD CONTENT
 class DashboardContent extends StatelessWidget {
-  const DashboardContent({super.key});
+  final VoidCallback onNotificationsTap;
+
+  const DashboardContent({
+    super.key,
+    required this.onNotificationsTap,
+  });
 
   @override
   Widget build(BuildContext context) {
+    // Listen for student profile changes.
+    final studentViewModel = context.watch<StudentViewModel>();
+
+    // Listen for academic progress changes.
+    final progressViewModel = context.watch<ProgressViewModel>();
+
+    // Listen for campus event changes.
+    final eventViewModel = context.watch<EventViewModel>();
+
+    // Listen for registered module changes.
+    final moduleViewModel = context.watch<ModuleViewModel>();
+
+    // Get the student's actual name.
+    final String studentName =
+        studentViewModel.student?.fullName.trim() ?? '';
+
+    final String displayName =
+        studentName.isNotEmpty ? studentName : 'Student';
+
+    // Calculate overall progress using Supabase data.
+    final double progress =
+        progressViewModel.overallProgress.clamp(0.0, 1.0).toDouble();
+
+    final int progressPercentage = (progress * 100).round();
+
+    // Get the number of upcoming events from the database.
+    final int upcomingEvents = eventViewModel.upcomingEventsCount;
+
+    // Get the actual number of registered modules.
+    final int registeredModules =
+        moduleViewModel.registeredModulesCount;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Row(
+        Row(
           children: [
-            Expanded(
+            const Expanded(
               child: Text(
                 'Overview',
                 style: TextStyle(
@@ -228,9 +354,20 @@ class DashboardContent extends StatelessWidget {
                 ),
               ),
             ),
-            Icon(Icons.notifications_none, size: 28),
-            SizedBox(width: 18),
-            CircleAvatar(
+
+            // Open Notifications when the bell is pressed.
+            IconButton(
+              tooltip: 'Notifications',
+              onPressed: onNotificationsTap,
+              icon: const Icon(
+                Icons.notifications_none,
+                size: 28,
+              ),
+            ),
+
+            const SizedBox(width: 8),
+
+            const CircleAvatar(
               backgroundColor: AppColors.primary,
               child: Icon(Icons.person),
             ),
@@ -239,6 +376,7 @@ class DashboardContent extends StatelessWidget {
 
         const SizedBox(height: 28),
 
+        // Welcome section.
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(26),
@@ -251,23 +389,23 @@ class DashboardContent extends StatelessWidget {
               ],
             ),
           ),
-          child: const Column(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Welcome back, Student! 👋',
-                style: TextStyle(
+                'Welcome back, $displayName! 👋',
+                style: const TextStyle(
                   fontSize: 25,
                   fontWeight: FontWeight.bold,
                 ),
               ),
-              SizedBox(height: 12),
-              Text(
+              const SizedBox(height: 12),
+              const Text(
                 'Keep learning, growing and achieving your goals.',
                 style: TextStyle(fontSize: 15),
               ),
-              SizedBox(height: 20),
-              Text(
+              const SizedBox(height: 20),
+              const Text(
                 'LEARN • APPLY • CONNECT • EXCEL',
                 style: TextStyle(
                   color: AppColors.lightPurple,
@@ -291,21 +429,26 @@ class DashboardContent extends StatelessWidget {
 
         const SizedBox(height: 16),
 
-        const Wrap(
+        // Display dashboard statistics.
+        Wrap(
           spacing: 16,
           runSpacing: 16,
           children: [
             StatCard(
               title: 'Registered Modules',
-              value: '4',
+              value: moduleViewModel.isLoading
+                  ? '...'
+                  : registeredModules.toString(),
               icon: Icons.menu_book,
             ),
             StatCard(
               title: 'Upcoming Events',
-              value: '3',
+              value: eventViewModel.isLoading
+                  ? '...'
+                  : upcomingEvents.toString(),
               icon: Icons.calendar_month,
             ),
-            StatCard(
+            const StatCard(
               title: 'Assignments',
               value: '2',
               icon: Icons.assignment_turned_in,
@@ -364,6 +507,7 @@ class DashboardContent extends StatelessWidget {
 
         const SizedBox(height: 32),
 
+        // Academic progress now comes from Supabase.
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(22),
@@ -374,32 +518,61 @@ class DashboardContent extends StatelessWidget {
               color: AppColors.primary.withValues(alpha: 0.35),
             ),
           ),
-          child: const Column(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              const Text(
                 'Your Academic Journey',
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
                 ),
               ),
-              SizedBox(height: 20),
-              LinearProgressIndicator(
-                value: 0.78,
-                minHeight: 10,
-                backgroundColor: Color(0xFF333044),
-                valueColor: AlwaysStoppedAnimation(
-                  AppColors.primary,
+              const SizedBox(height: 20),
+
+              // Display a loading indicator while Supabase loads.
+              if (progressViewModel.isLoading)
+                const LinearProgressIndicator(
+                  minHeight: 10,
+                  backgroundColor: Color(0xFF333044),
+                  valueColor: AlwaysStoppedAnimation(
+                    AppColors.primary,
+                  ),
+                )
+              else
+                LinearProgressIndicator(
+                  value: progress,
+                  minHeight: 10,
+                  backgroundColor: const Color(0xFF333044),
+                  valueColor: const AlwaysStoppedAnimation(
+                    AppColors.primary,
+                  ),
                 ),
-              ),
-              SizedBox(height: 12),
-              Text(
-                '78% progress - Keep pushing!',
-                style: TextStyle(
-                  color: AppColors.lightPurple,
+
+              const SizedBox(height: 12),
+
+              // Display errors if progress cannot be loaded.
+              if (progressViewModel.errorMessage != null)
+                Text(
+                  progressViewModel.errorMessage!,
+                  style: const TextStyle(
+                    color: Colors.redAccent,
+                  ),
+                )
+              else if (progressViewModel.isLoading)
+                const Text(
+                  'Loading your academic progress...',
+                  style: TextStyle(
+                    color: AppColors.lightPurple,
+                  ),
+                )
+              else
+                Text(
+                  '$progressPercentage% progress - Keep pushing!',
+                  style: const TextStyle(
+                    color: AppColors.lightPurple,
+                  ),
                 ),
-              ),
             ],
           ),
         ),
