@@ -94,6 +94,96 @@ The backend provides:
 
 Row Level Security policies help ensure that authenticated students can access and manage only the records they are permitted to access.
 
+## Database Documentation
+
+StudentHub uses a PostgreSQL relational database hosted on Supabase. The database stores student profiles, academic information, assignments, study activities, campus events and other application data.
+
+The database currently contains 17 public tables.
+
+### Database Tables
+
+The tables are organised into the following functional groups.
+
+#### 1. Student Profiles and Academic Management
+
+| Table | Purpose | Important Columns |
+|---|---|---|
+| `profiles` | Stores student profile information. | `id`, `full_name`, `email`, `student_number`, `course`, `year_of_study`, `account_type` |
+| `student_modules` | Stores modules registered by students. | `id`, `user_id`, `module_name`, `module_code` |
+| `module_progress` | Tracks academic progress for individual modules. | `id`, `user_id`, `module_name`, `progress` |
+| `assignments` | Stores student assignments and their progress. | `id`, `user_id`, `title`, `module_code`, `due_date`, `status` |
+| `goals` | Stores academic and personal study goals. | `id`, `user_id`, `title`, `category`, `deadline`, `progress`, `is_completed` |
+| `notes` | Stores student study notes. | `id`, `user_id`, `title`, `content`, `category` |
+| `completed_tasks` | Records completed student tasks. | `id`, `user_id`, `title`, `description`, `completed_at` |
+
+#### 2. Study Management
+
+| Table | Purpose | Important Columns |
+|---|---|---|
+| `study_rooms` | Stores study rooms created by students. | `id`, `name`, `subject`, `description`, `capacity`, `created_by` |
+| `study_room_members` | Tracks students who join study rooms. | `id`, `room_id`, `user_id`, `joined_at` |
+| `study_sessions` | Stores individual study session records. | `id`, `user_id`, `subject`, `session_date`, `duration_minutes` |
+| `study_streaks` | Tracks current and longest study streaks. | `id`, `user_id`, `current_streak`, `longest_streak`, `last_study_date` |
+
+#### 3. Campus Activities and Communication
+
+| Table | Purpose | Important Columns |
+|---|---|---|
+| `events` | Stores campus events and their details. | `id`, `title`, `description`, `location`, `event_date`, `category` |
+| `event_registrations` | Records student registrations for campus events. | `id`, `event_id`, `user_id`, `registered_at` |
+| `notices` | Stores campus announcements and notices. | `id`, `title`, `description`, `category`, `created_by` |
+| `notifications` | Stores notifications for individual students. | `id`, `user_id`, `title`, `message`, `notification_type`, `is_read` |
+
+#### 4. Applications and Opportunities
+
+| Table | Purpose | Important Columns |
+|---|---|---|
+| `assistant_opportunities` | Stores available student assistant opportunities. | `id`, `title`, `department`, `requirements`, `positions_available`, `application_deadline` |
+| `student_applications` | Stores student applications for available opportunities. | `id`, `user_id`, `opportunity_id`, `motivation`, `status`, `applied_at` |
+
+### Database Relationships
+
+The database audit identified the following explicit foreign-key relationships between public tables:
+
+| Related Table | Foreign Key | References |
+|---|---|---|
+| `event_registrations` | `event_id` | `events.id` |
+| `student_applications` | `opportunity_id` | `assistant_opportunities.id` |
+| `study_room_members` | `room_id` | `study_rooms.id` |
+
+These relationships connect registrations to events, applications to opportunities, and study room memberships to their corresponding rooms.
+
+Other tables also contain user identifiers and are associated with authenticated student accounts through application logic and security policies.
+
+### Row Level Security (RLS)
+
+StudentHub uses Supabase Row Level Security to control access to database records.
+
+RLS is enabled on all 17 public tables.
+
+The security policies include:
+
+- **Student-specific access:** Students can view and manage their own assignments, goals, notes, notifications and other personal records.
+- **Authenticated access:** Authenticated users can view shared information such as campus events, notices and available opportunities.
+- **Study room access:** Students can create and manage their own study rooms, join rooms and leave rooms.
+- **Administrative access:** Administrative policies control the management of opportunities, notices and student applications.
+- **Profile protection:** Students can view and update their own profile records.
+
+Some administrative policies use the database function `is_admin()` to verify administrative permissions.
+
+These policies help enforce access restrictions at the database level rather than relying only on the application's user interface.
+
+### Database Design Notes
+
+- UUID values are used as identifiers for most database records.
+- Timestamps record when applicable records are created or updated.
+- PostgreSQL constraints help maintain data integrity.
+- Default values are used for selected fields, including creation timestamps and status values.
+- User-specific records use authenticated user identifiers for access control.
+
+**Note:** This documentation reflects the database structure observed during the December 2026 database audit. The schema may change as StudentHub continues to develop.
+
+
 ## Getting Started
 
 ### Prerequisites
