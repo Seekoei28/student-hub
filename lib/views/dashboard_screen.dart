@@ -125,30 +125,94 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
-  // Build the StudentHub sidebar.
+  // Build the StudentHub branded sidebar.
   Widget buildSidebar() {
     return Container(
-      width: 220,
-      color: AppColors.card,
-      padding: const EdgeInsets.all(20),
+      width: 240,
+      decoration: const BoxDecoration(
+        color: Color(0xFF0B0B16),
+        border: Border(
+          right: BorderSide(
+            color: Color(0xFF873BFF),
+            width: 1,
+          ),
+        ),
+      ),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 10,
+        vertical: 20,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
-            Icons.school,
-            size: 42,
-            color: AppColors.primary,
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'StudentHub',
-            style: TextStyle(
-              fontSize: 23,
-              fontWeight: FontWeight.bold,
+          // Display the actual StudentHub logo and branding.
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Row(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1A1A2E),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: const Color(0xFF873BFF),
+                      width: 1.5,
+                    ),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.asset(
+                      'assets/images/school_logo.png',
+                      width: 48,
+                      height: 48,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return const Icon(
+                          Icons.school,
+                          color: Color(0xFFC084FC),
+                          size: 30,
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+
+                // Student is purple and Hub is white.
+                Expanded(
+                  child: RichText(
+                    text: TextSpan(
+                      style: const TextStyle(
+                        fontSize: 21,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 0.3,
+                      ),
+                      children: [
+                        TextSpan(
+                          text: 'Student',
+                          style: const TextStyle(
+                            color: Color(0xFF873BFF),
+                          ),
+                        ),
+                        TextSpan(
+                          text: 'Hub',
+                          style: const TextStyle(
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 30),
 
+          const SizedBox(height: 32),
+
+          // Sidebar navigation options.
           Expanded(
             child: SingleChildScrollView(
               child: Column(
@@ -165,6 +229,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
           ),
 
+          const Divider(
+            color: Color(0xFF333044),
+            thickness: 1,
+          ),
+
+          // Logout option.
           SidebarItem(
             icon: Icons.logout,
             title: 'Logout',
@@ -179,13 +249,38 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget buildSelectedPage() {
     switch (selectedIndex) {
       case 0:
-        return SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: DashboardContent(
-            onNotificationsTap: () {
-              changePage(10);
-            },
-          ),
+        return Stack(
+          children: [
+            // Dashboard background image.
+            Positioned.fill(
+              child: Image.asset(
+                'assets/images/overview_background.png',
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) {
+                  return Container(
+                    color: const Color(0xFF0B0B16),
+                  );
+                },
+              ),
+            ),
+
+            // Dark overlay to keep dashboard content readable.
+            Positioned.fill(
+              child: Container(
+                color: Colors.black.withValues(alpha: 0.65),
+              ),
+            ),
+
+            // Existing dashboard content.
+            SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: DashboardContent(
+                onNotificationsTap: () {
+                  changePage(10);
+                },
+              ),
+            ),
+          ],
         );
 
       case 1:
@@ -271,17 +366,45 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   },
                                 ),
                               ),
-                              const Icon(
-                                Icons.school,
-                                color: AppColors.primary,
-                                size: 28,
+
+                              // StudentHub logo in the mobile header.
+                              Image.asset(
+                                'assets/images/school_logo.png',
+                                width: 32,
+                                height: 32,
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) {
+                                  return const Icon(
+                                    Icons.school,
+                                    color: AppColors.lightPurple,
+                                    size: 28,
+                                  );
+                                },
                               ),
+
                               const SizedBox(width: 8),
-                              const Text(
-                                'StudentHub',
-                                style: TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.bold,
+
+                              // Student is purple and Hub is white.
+                              RichText(
+                                text: const TextSpan(
+                                  style: TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                  children: [
+                                    TextSpan(
+                                      text: 'Student',
+                                      style: TextStyle(
+                                        color: Color(0xFF873BFF),
+                                      ),
+                                    ),
+                                    TextSpan(
+                                      text: 'Hub',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ],
