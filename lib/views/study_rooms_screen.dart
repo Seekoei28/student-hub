@@ -168,11 +168,13 @@ class _StudyRoomsScreenState extends State<StudyRoomsScreen> {
                             module: module,
                           );
 
-                         // Make sure both the screen and dialog are still active.
-if (!mounted || !dialogContext.mounted) return;
+                          // Make sure both the screen and dialog are still active.
+                          if (!mounted || !dialogContext.mounted) {
+                            return;
+                          }
 
-if (success) {
-  Navigator.pop(dialogContext);
+                          if (success) {
+                            Navigator.pop(dialogContext);
 
                             nameController.dispose();
                             descriptionController.dispose();
@@ -541,193 +543,211 @@ if (success) {
             ? 0
             : viewModel.getJoinedRooms(studentId).length;
 
-        return SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Study Rooms',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Connect, collaborate and learn together.',
-                style: TextStyle(
-                  color: Colors.white60,
-                  fontSize: 14,
-                ),
-              ),
-              const SizedBox(height: 25),
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            // Study Rooms background picture.
+            Image.asset(
+              'assets/images/study_room_background.png',
+              fit: BoxFit.cover,
+            ),
 
-              // Banner.
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [
-                      AppColors.gradientStart,
-                      AppColors.gradientEnd,
+            // Dark overlay keeps the text readable.
+            Container(
+              color: Colors.black.withValues(alpha: 0.68),
+            ),
+
+            // Existing Study Rooms content.
+            SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Study Rooms',
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Connect, collaborate and learn together.',
+                    style: TextStyle(
+                      color: Colors.white60,
+                      fontSize: 14,
+                    ),
+                  ),
+                  const SizedBox(height: 25),
+
+                  // Banner.
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [
+                          AppColors.gradientStart,
+                          AppColors.gradientEnd,
+                        ],
+                      ),
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: const Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.groups_rounded,
+                          color: Colors.white,
+                          size: 40,
+                        ),
+                        SizedBox(height: 15),
+                        Text(
+                          'Study Better Together',
+                          style: TextStyle(
+                            fontSize: 21,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                        SizedBox(height: 8),
+                        Text(
+                          'Join other students, share knowledge and '
+                          'prepare for your upcoming assessments.',
+                          style: TextStyle(color: Colors.white70),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 25),
+
+                  // Summary cards.
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildSummaryCard(
+                          'Available Rooms',
+                          '${viewModel.rooms.length}',
+                          Icons.meeting_room_outlined,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _buildSummaryCard(
+                          'My Rooms',
+                          '$joinedCount',
+                          Icons.groups_outlined,
+                        ),
+                      ),
                     ],
                   ),
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: const Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      Icons.groups_rounded,
-                      color: Colors.white,
-                      size: 40,
-                    ),
-                    SizedBox(height: 15),
-                    Text(
-                      'Study Better Together',
-                      style: TextStyle(
-                        fontSize: 21,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
+
+                  const SizedBox(height: 25),
+
+                  // Search field.
+                  TextField(
+                    controller: _searchController,
+                    onChanged: (value) {
+                      setState(() {
+                        _searchQuery = value;
+                      });
+                    },
+                    style: const TextStyle(color: Colors.white),
+                    decoration: InputDecoration(
+                      hintText: 'Search study rooms...',
+                      hintStyle: const TextStyle(color: Colors.white54),
+                      prefixIcon: const Icon(
+                        Icons.search,
+                        color: AppColors.lightPurple,
+                      ),
+                      suffixIcon: _searchQuery.isNotEmpty
+                          ? IconButton(
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() {
+                                  _searchQuery = '';
+                                });
+                              },
+                              icon: const Icon(
+                                Icons.clear,
+                                color: Colors.white54,
+                              ),
+                            )
+                          : null,
+                      filled: true,
+                      fillColor: AppColors.card,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide.none,
                       ),
                     ),
-                    SizedBox(height: 8),
-                    Text(
-                      'Join other students, share knowledge and '
-                      'prepare for your upcoming assessments.',
-                      style: TextStyle(color: Colors.white70),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 25),
-
-              // Summary cards.
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildSummaryCard(
-                      'Available Rooms',
-                      '${viewModel.rooms.length}',
-                      Icons.meeting_room_outlined,
-                    ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _buildSummaryCard(
-                      'My Rooms',
-                      '$joinedCount',
-                      Icons.groups_outlined,
-                    ),
-                  ),
-                ],
-              ),
 
-              const SizedBox(height: 25),
+                  const SizedBox(height: 25),
 
-              // Search field.
-              TextField(
-                controller: _searchController,
-                onChanged: (value) {
-                  setState(() {
-                    _searchQuery = value;
-                  });
-                },
-                style: const TextStyle(color: Colors.white),
-                decoration: InputDecoration(
-                  hintText: 'Search study rooms...',
-                  hintStyle: const TextStyle(color: Colors.white54),
-                  prefixIcon: const Icon(
-                    Icons.search,
-                    color: AppColors.lightPurple,
-                  ),
-                  suffixIcon: _searchQuery.isNotEmpty
-                      ? IconButton(
-                          onPressed: () {
-                            _searchController.clear();
-                            setState(() {
-                              _searchQuery = '';
-                            });
-                          },
-                          icon: const Icon(
-                            Icons.clear,
-                            color: Colors.white54,
+                  // Section heading and create button.
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Available Study Rooms',
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
                           ),
-                        )
-                      : null,
-                  filled: true,
-                  fillColor: AppColors.card,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide.none,
+                        ),
+                      ),
+                      ElevatedButton.icon(
+                        onPressed: _studentId == null
+                            ? null
+                            : _showCreateRoomDialog,
+                        icon: const Icon(Icons.add, size: 18),
+                        label: const Text('Create'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: Colors.white,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ),
 
-              const SizedBox(height: 25),
+                  const SizedBox(height: 18),
 
-              // Section heading and create button.
-              Row(
-                children: [
-                  const Expanded(
-                    child: Text(
-                      'Available Study Rooms',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                  // Show loading, error or room information.
+                  if (viewModel.isLoading &&
+                      viewModel.rooms.isEmpty)
+                    const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(35),
+                        child: CircularProgressIndicator(
+                          color: AppColors.lightPurple,
+                        ),
+                      ),
+                    )
+                  else if (viewModel.errorMessage != null &&
+                      viewModel.rooms.isEmpty)
+                    _buildErrorState(viewModel)
+                  else ...[
+                    Text(
+                      '${filteredRooms.length} rooms found',
+                      style: const TextStyle(
+                        color: Colors.white54,
+                        fontSize: 12,
                       ),
                     ),
-                  ),
-                  ElevatedButton.icon(
-                    onPressed: _studentId == null
-                        ? null
-                        : _showCreateRoomDialog,
-                    icon: const Icon(Icons.add, size: 18),
-                    label: const Text('Create'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: Colors.white,
-                    ),
-                  ),
+                    const SizedBox(height: 15),
+                    if (filteredRooms.isEmpty)
+                      _buildEmptyState()
+                    else
+                      ...filteredRooms.map(_buildRoomCard),
+                  ],
                 ],
               ),
-
-              const SizedBox(height: 18),
-
-              // Show loading, error or room information.
-              if (viewModel.isLoading && viewModel.rooms.isEmpty)
-                const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(35),
-                    child: CircularProgressIndicator(
-                      color: AppColors.lightPurple,
-                    ),
-                  ),
-                )
-              else if (viewModel.errorMessage != null &&
-                  viewModel.rooms.isEmpty)
-                _buildErrorState(viewModel)
-              else ...[
-                Text(
-                  '${filteredRooms.length} rooms found',
-                  style: const TextStyle(
-                    color: Colors.white54,
-                    fontSize: 12,
-                  ),
-                ),
-                const SizedBox(height: 15),
-                if (filteredRooms.isEmpty)
-                  _buildEmptyState()
-                else
-                  ...filteredRooms.map(_buildRoomCard),
-              ],
-            ],
-          ),
+            ),
+          ],
         );
       },
     );

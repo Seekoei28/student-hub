@@ -64,6 +64,7 @@ flutter:
     - assets/images/login_background.png
     - assets/images/school_logo.png
     - assets/images/overview_background.png
+    - assets/images/study_room_background.png
 
   # To add assets to your application, add an assets section, like this:
   # assets:
