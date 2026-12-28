@@ -376,137 +376,154 @@ class _NotesScreenState extends State<NotesScreen> {
         // Filter the notes using the current search query.
         final filteredNotes = viewModel.searchNotes(_searchQuery);
 
-        return SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'My Notes',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-              ),
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            // My Notes background picture.
+            Image.asset(
+              'assets/images/notes_background.png',
+              fit: BoxFit.cover,
+            ),
 
-              const SizedBox(height: 8),
+            // Dark overlay keeps the text readable.
+            Container(
+              color: Colors.black.withValues(alpha: 0.68),
+            ),
 
-              const Text(
-                'Organise your learning and keep important information.',
-                style: TextStyle(color: Colors.white60),
-              ),
-
-              const SizedBox(height: 25),
-
-              // Search notes by title, content or module.
-              TextField(
-                controller: _searchController,
-                onChanged: (value) {
-                  setState(() {
-                    _searchQuery = value;
-                  });
-                },
-                style: const TextStyle(color: Colors.white),
-                decoration: InputDecoration(
-                  hintText: 'Search your notes...',
-                  hintStyle: const TextStyle(color: Colors.white54),
-                  prefixIcon: const Icon(
-                    Icons.search,
-                    color: AppColors.lightPurple,
-                  ),
-                  suffixIcon: _searchQuery.isNotEmpty
-                      ? IconButton(
-                          onPressed: () {
-                            _searchController.clear();
-                            setState(() {
-                              _searchQuery = '';
-                            });
-                          },
-                          icon: const Icon(
-                            Icons.clear,
-                            color: Colors.white54,
-                          ),
-                        )
-                      : null,
-                  filled: true,
-                  fillColor: AppColors.card,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 25),
-
-              // Notes heading and create button.
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            // Existing My Notes content.
+            SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Expanded(
-                    child: Text(
-                      'Recent Notes',
-                      style: TextStyle(
-                        fontSize: 21,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                  const Text(
+                    'My Notes',
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+
+                  const SizedBox(height: 8),
+
+                  const Text(
+                    'Organise your learning and keep important information.',
+                    style: TextStyle(color: Colors.white60),
+                  ),
+
+                  const SizedBox(height: 25),
+
+                  // Search notes by title, content or module.
+                  TextField(
+                    controller: _searchController,
+                    onChanged: (value) {
+                      setState(() {
+                        _searchQuery = value;
+                      });
+                    },
+                    style: const TextStyle(color: Colors.white),
+                    decoration: InputDecoration(
+                      hintText: 'Search your notes...',
+                      hintStyle: const TextStyle(color: Colors.white54),
+                      prefixIcon: const Icon(
+                        Icons.search,
+                        color: AppColors.lightPurple,
+                      ),
+                      suffixIcon: _searchQuery.isNotEmpty
+                          ? IconButton(
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() {
+                                  _searchQuery = '';
+                                });
+                              },
+                              icon: const Icon(
+                                Icons.clear,
+                                color: Colors.white54,
+                              ),
+                            )
+                          : null,
+                      filled: true,
+                      fillColor: AppColors.card,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide.none,
                       ),
                     ),
                   ),
 
-                  ElevatedButton.icon(
-                    onPressed: viewModel.isLoading
-                        ? null
-                        : _openAddNote,
-                    icon: const Icon(Icons.add),
-                    label: const Text('New Note'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: Colors.white,
+                  const SizedBox(height: 25),
+
+                  // Notes heading and create button.
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Recent Notes',
+                          style: TextStyle(
+                            fontSize: 21,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+
+                      ElevatedButton.icon(
+                        onPressed: viewModel.isLoading
+                            ? null
+                            : _openAddNote,
+                        icon: const Icon(Icons.add),
+                        label: const Text('New Note'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  // Show how many notes match the search.
+                  Text(
+                    '${filteredNotes.length} ${filteredNotes.length == 1 ? 'note' : 'notes'} found',
+                    style: const TextStyle(
+                      color: Colors.white54,
+                      fontSize: 12,
                     ),
                   ),
+
+                  const SizedBox(height: 16),
+
+                  // Display the loading indicator during the initial fetch.
+                  if (viewModel.isLoading && viewModel.notes.isEmpty)
+                    const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(35),
+                        child: CircularProgressIndicator(
+                          color: AppColors.primary,
+                        ),
+                      ),
+                    )
+
+                  // Display a retry option if loading failed.
+                  else if (viewModel.errorMessage != null &&
+                      viewModel.notes.isEmpty)
+                    _buildErrorState(viewModel.errorMessage!)
+
+                  // Display an empty state if the student has no notes.
+                  else if (filteredNotes.isEmpty)
+                    _buildEmptyState()
+
+                  // Display notes retrieved from Supabase.
+                  else
+                    ...filteredNotes.map(_buildNoteCard),
                 ],
               ),
-
-              const SizedBox(height: 20),
-
-              // Show how many notes match the search.
-              Text(
-                '${filteredNotes.length} ${filteredNotes.length == 1 ? 'note' : 'notes'} found',
-                style: const TextStyle(
-                  color: Colors.white54,
-                  fontSize: 12,
-                ),
-              ),
-
-              const SizedBox(height: 16),
-
-              // Display the loading indicator during the initial fetch.
-              if (viewModel.isLoading && viewModel.notes.isEmpty)
-                const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(35),
-                    child: CircularProgressIndicator(
-                      color: AppColors.primary,
-                    ),
-                  ),
-                )
-
-              // Display a retry option if loading failed.
-              else if (viewModel.errorMessage != null &&
-                  viewModel.notes.isEmpty)
-                _buildErrorState(viewModel.errorMessage!)
-
-              // Display an empty state if the student has no notes.
-              else if (filteredNotes.isEmpty)
-                _buildEmptyState()
-
-              // Display notes retrieved from Supabase.
-              else
-                ...filteredNotes.map(_buildNoteCard),
-            ],
-          ),
+            ),
+          ],
         );
       },
     );

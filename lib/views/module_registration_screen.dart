@@ -21,17 +21,20 @@ class _ModuleRegistrationScreenState
     {
       'code': 'TPG316C',
       'name': 'Technical Programming III',
-      'description': 'Advanced programming concepts and practical development.',
+      'description':
+          'Advanced programming concepts and practical development.',
     },
     {
       'code': 'SOD316C',
       'name': 'Software Engineering',
-      'description': 'Software development principles and project management.',
+      'description':
+          'Software development principles and project management.',
     },
     {
       'code': 'CMN316C',
       'name': 'Communication Networks',
-      'description': 'Computer networks and communication technologies.',
+      'description':
+          'Computer networks and communication technologies.',
     },
     {
       'code': 'ITS316C',
@@ -148,276 +151,304 @@ class _ModuleRegistrationScreenState
       builder: (context, moduleViewModel, child) {
         final registeredModules = moduleViewModel.modules;
 
-        return RefreshIndicator(
-          color: AppColors.primary,
-          onRefresh: moduleViewModel.loadModules,
-          child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Screen heading.
-                const Text(
-                  'Module Registration',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 26,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Register and manage your academic modules.',
-                  style: TextStyle(
-                    color: Colors.grey.shade400,
-                    fontSize: 14,
-                  ),
-                ),
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            // Module Registration background image.
+            Image.asset(
+              'assets/images/module_registration_background.png',
+              fit: BoxFit.cover,
+            ),
 
-                const SizedBox(height: 24),
+            // Dark overlay keeps text and cards readable.
+            Container(
+              color: Colors.black.withValues(alpha: 0.68),
+            ),
 
-                // Registration summary.
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: AppColors.card,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: AppColors.primary.withValues(alpha: 0.35),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.menu_book,
-                        color: AppColors.lightPurple,
-                        size: 32,
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Your Registered Modules',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(height: 5),
-                            Text(
-                              '${registeredModules.length} of '
-                              '${_availableModules.length} modules registered',
-                              style: TextStyle(
-                                color: Colors.grey.shade400,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Text(
-                        '${registeredModules.length}',
-                        style: const TextStyle(
-                          color: AppColors.lightPurple,
-                          fontSize: 28,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 28),
-
-                const Text(
-                  'Available Modules',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 19,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 14),
-
-                // Show loading indicator while fetching registrations.
-                if (moduleViewModel.isLoading &&
-                    registeredModules.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.all(32),
-                    child: Center(
-                      child: CircularProgressIndicator(
-                        color: AppColors.primary,
+            // Existing Module Registration content.
+            RefreshIndicator(
+              color: AppColors.primary,
+              onRefresh: moduleViewModel.loadModules,
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Screen heading.
+                    const Text(
+                      'Module Registration',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 26,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
-                  )
-
-                // Show an error if loading failed.
-                else if (moduleViewModel.errorMessage != null &&
-                    registeredModules.isEmpty)
-                  Center(
-                    child: Column(
-                      children: [
-                        const Icon(
-                          Icons.error_outline,
-                          color: Colors.redAccent,
-                          size: 36,
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          moduleViewModel.errorMessage!,
-                          style: const TextStyle(color: Colors.redAccent),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 12),
-                        ElevatedButton(
-                          onPressed: moduleViewModel.loadModules,
-                          child: const Text('Try Again'),
-                        ),
-                      ],
+                    const SizedBox(height: 8),
+                    Text(
+                      'Register and manage your academic modules.',
+                      style: TextStyle(
+                        color: Colors.grey.shade400,
+                        fontSize: 14,
+                      ),
                     ),
-                  )
 
-                // Display the four available modules.
-                else
-                  ..._availableModules.map((module) {
-                    final code = module['code']!;
+                    const SizedBox(height: 24),
 
-                    final StudentModule? registration =
-                        registeredModules.cast<StudentModule?>().firstWhere(
-                              (item) => item?.moduleCode == code,
-                              orElse: () => null,
-                            );
-
-                    final isRegistered = registration != null;
-                    final isProcessing = _processingCodes.contains(code);
-
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 14),
-                      padding: const EdgeInsets.all(18),
+                    // Registration summary.
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
                         color: AppColors.card,
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                          color: isRegistered
-                              ? AppColors.primary.withValues(alpha: 0.65)
-                              : Colors.white.withValues(alpha: 0.08),
+                          color: AppColors.primary.withValues(alpha: 0.35),
                         ),
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      child: Row(
                         children: [
-                          Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(10),
-                                decoration: BoxDecoration(
-                                  color: AppColors.primary.withValues(
-                                    alpha: 0.15,
-                                  ),
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: const Icon(
-                                  Icons.menu_book,
-                                  color: AppColors.lightPurple,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      module['name']!,
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 15,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      code,
-                                      style: const TextStyle(
-                                        color: AppColors.lightPurple,
-                                        fontSize: 12,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              if (isRegistered)
-                                const Icon(
-                                  Icons.check_circle,
-                                  color: Colors.greenAccent,
-                                ),
-                            ],
+                          const Icon(
+                            Icons.menu_book,
+                            color: AppColors.lightPurple,
+                            size: 32,
                           ),
-
-                          const SizedBox(height: 12),
-
-                          Text(
-                            module['description']!,
-                            style: TextStyle(
-                              color: Colors.grey.shade400,
-                              fontSize: 13,
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Your Registered Modules',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(height: 5),
+                                Text(
+                                  '${registeredModules.length} of '
+                                  '${_availableModules.length} modules registered',
+                                  style: TextStyle(
+                                    color: Colors.grey.shade400,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-
-                          const SizedBox(height: 16),
-
-                          SizedBox(
-                            width: double.infinity,
-                            child: isRegistered
-                                ? OutlinedButton.icon(
-                                    onPressed: isProcessing
-                                        ? null
-                                        : () => _confirmRemoval(registration),
-                                    icon: const Icon(Icons.remove_circle_outline),
-                                    label: const Text('Remove Registration'),
-                                    style: OutlinedButton.styleFrom(
-                                      foregroundColor: Colors.redAccent,
-                                    ),
-                                  )
-                                : ElevatedButton.icon(
-                                    onPressed: isProcessing
-                                        ? null
-                                        : () => _registerModule(module),
-                                    icon: isProcessing
-                                        ? const SizedBox(
-                                            width: 16,
-                                            height: 16,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2,
-                                              color: Colors.white,
-                                            ),
-                                          )
-                                        : const Icon(Icons.add),
-                                    label: Text(
-                                      isProcessing
-                                          ? 'Processing...'
-                                          : 'Register Module',
-                                    ),
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: AppColors.primary,
-                                      foregroundColor: Colors.white,
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 13,
-                                      ),
-                                    ),
-                                  ),
+                          Text(
+                            '${registeredModules.length}',
+                            style: const TextStyle(
+                              color: AppColors.lightPurple,
+                              fontSize: 28,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ],
                       ),
-                    );
-                  }),
+                    ),
 
-                const SizedBox(height: 16),
-              ],
+                    const SizedBox(height: 28),
+
+                    const Text(
+                      'Available Modules',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 19,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+
+                    // Show loading indicator while fetching registrations.
+                    if (moduleViewModel.isLoading &&
+                        registeredModules.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.all(32),
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      )
+
+                    // Show an error if loading failed.
+                    else if (moduleViewModel.errorMessage != null &&
+                        registeredModules.isEmpty)
+                      Center(
+                        child: Column(
+                          children: [
+                            const Icon(
+                              Icons.error_outline,
+                              color: Colors.redAccent,
+                              size: 36,
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              moduleViewModel.errorMessage!,
+                              style: const TextStyle(
+                                color: Colors.redAccent,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 12),
+                            ElevatedButton(
+                              onPressed: moduleViewModel.loadModules,
+                              child: const Text('Try Again'),
+                            ),
+                          ],
+                        ),
+                      )
+
+                    // Display the four available modules.
+                    else
+                      ..._availableModules.map((module) {
+                        final code = module['code']!;
+
+                        final StudentModule? registration =
+                            registeredModules.cast<StudentModule?>().firstWhere(
+                                  (item) => item?.moduleCode == code,
+                                  orElse: () => null,
+                                );
+
+                        final isRegistered = registration != null;
+                        final isProcessing =
+                            _processingCodes.contains(code);
+
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 14),
+                          padding: const EdgeInsets.all(18),
+                          decoration: BoxDecoration(
+                            color: AppColors.card,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: isRegistered
+                                  ? AppColors.primary.withValues(alpha: 0.65)
+                                  : Colors.white.withValues(alpha: 0.08),
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(10),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.primary.withValues(
+                                        alpha: 0.15,
+                                      ),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: const Icon(
+                                      Icons.menu_book,
+                                      color: AppColors.lightPurple,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          module['name']!,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 15,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          code,
+                                          style: const TextStyle(
+                                            color: AppColors.lightPurple,
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  if (isRegistered)
+                                    const Icon(
+                                      Icons.check_circle,
+                                      color: Colors.greenAccent,
+                                    ),
+                                ],
+                              ),
+
+                              const SizedBox(height: 12),
+
+                              Text(
+                                module['description']!,
+                                style: TextStyle(
+                                  color: Colors.grey.shade400,
+                                  fontSize: 13,
+                                ),
+                              ),
+
+                              const SizedBox(height: 16),
+
+                              SizedBox(
+                                width: double.infinity,
+                                child: isRegistered
+                                    ? OutlinedButton.icon(
+                                        onPressed: isProcessing
+                                            ? null
+                                            : () => _confirmRemoval(
+                                                  registration,
+                                                ),
+                                        icon: const Icon(
+                                          Icons.remove_circle_outline,
+                                        ),
+                                        label: const Text(
+                                          'Remove Registration',
+                                        ),
+                                        style: OutlinedButton.styleFrom(
+                                          foregroundColor: Colors.redAccent,
+                                        ),
+                                      )
+                                    : ElevatedButton.icon(
+                                        onPressed: isProcessing
+                                            ? null
+                                            : () => _registerModule(module),
+                                        icon: isProcessing
+                                            ? const SizedBox(
+                                                width: 16,
+                                                height: 16,
+                                                child:
+                                                    CircularProgressIndicator(
+                                                  strokeWidth: 2,
+                                                  color: Colors.white,
+                                                ),
+                                              )
+                                            : const Icon(Icons.add),
+                                        label: Text(
+                                          isProcessing
+                                              ? 'Processing...'
+                                              : 'Register Module',
+                                        ),
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: AppColors.primary,
+                                          foregroundColor: Colors.white,
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 13,
+                                          ),
+                                        ),
+                                      ),
+                              ),
+                            ],
+                          ),
+                        );
+                      }),
+
+                    const SizedBox(height: 16),
+                  ],
+                ),
+              ),
             ),
-          ),
+          ],
         );
       },
     );

@@ -39,248 +39,265 @@ class _ProgressScreenState extends State<ProgressScreen> {
           );
         }
 
-        return SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'My Progress',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Track your academic performance and learning goals.',
-                style: TextStyle(color: Colors.white60),
-              ),
-              const SizedBox(height: 20),
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            // Progress screen background image.
+            Image.asset(
+              'assets/images/progress_background.png',
+              fit: BoxFit.cover,
+            ),
 
-              // Display database errors when an operation fails.
-              if (progress.errorMessage != null)
-                Container(
-                  width: double.infinity,
-                  margin: const EdgeInsets.only(bottom: 20),
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: Colors.red.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: Colors.redAccent.withValues(alpha: 0.4),
-                    ),
-                  ),
-                  child: Text(
-                    progress.errorMessage!,
-                    style: const TextStyle(
-                      color: Colors.redAccent,
-                    ),
-                  ),
-                ),
+            // Dark overlay keeps progress information easy to read.
+            Container(
+              color: Colors.black.withValues(alpha: 0.68),
+            ),
 
-              // OVERALL PROGRESS
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(22),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [
-                      AppColors.gradientStart,
-                      AppColors.gradientEnd,
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Overall Academic Progress',
-                      style: TextStyle(color: Colors.white70),
+            // Existing progress content.
+            SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'My Progress',
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
                     ),
-                    const SizedBox(height: 12),
-                    Text(
-                      '${(progress.overallProgress * 100).round()}%',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 38,
-                        fontWeight: FontWeight.bold,
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Track your academic performance and learning goals.',
+                    style: TextStyle(color: Colors.white60),
+                  ),
+                  const SizedBox(height: 20),
+
+                  // Display database errors when an operation fails.
+                  if (progress.errorMessage != null)
+                    Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.only(bottom: 20),
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: Colors.red.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: Colors.redAccent.withValues(alpha: 0.4),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 15),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: LinearProgressIndicator(
-                        value: progress.overallProgress,
-                        minHeight: 10,
-                        backgroundColor: Colors.white24,
-                        valueColor:
-                            const AlwaysStoppedAnimation<Color>(
-                          AppColors.lightPurple,
+                      child: Text(
+                        progress.errorMessage!,
+                        style: const TextStyle(
+                          color: Colors.redAccent,
                         ),
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'Keep working towards your academic goals!',
-                      style: TextStyle(color: Colors.white70),
+
+                  // OVERALL PROGRESS
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(22),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [
+                          AppColors.gradientStart,
+                          AppColors.gradientEnd,
+                        ],
+                      ),
+                      borderRadius: BorderRadius.circular(18),
                     ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 25),
-
-              // STUDY STATISTICS
-              const Text(
-                'Study Statistics',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 15),
-
-              Wrap(
-                spacing: 15,
-                runSpacing: 15,
-                children: [
-                  _StatCard(
-                    title: 'Study Hours',
-                    value: '${progress.studyHours} hrs',
-                    icon: Icons.access_time,
-                  ),
-                  _StatCard(
-                    title: 'Tasks Completed',
-                    value: '${progress.tasksCompleted}',
-                    icon: Icons.task_alt,
-                  ),
-                  _StatCard(
-                    title: 'Current Streak',
-                    value: '${progress.currentStreak} days',
-                    icon: Icons.local_fire_department,
-                  ),
-                  _StatCard(
-                    title: 'Study Sessions',
-                    value: '${progress.studySessions}',
-                    icon: Icons.menu_book,
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 20),
-
-              // PROGRESS ACTIONS
-              Row(
-                children: [
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: () async {
-                        await progress.addStudyHours(1);
-                      },
-                      icon: const Icon(Icons.add),
-                      label: const Text('Add Study Hour'),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Overall Academic Progress',
+                          style: TextStyle(color: Colors.white70),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          '${(progress.overallProgress * 100).round()}%',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 38,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 15),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: LinearProgressIndicator(
+                            value: progress.overallProgress,
+                            minHeight: 10,
+                            backgroundColor: Colors.white24,
+                            valueColor:
+                                const AlwaysStoppedAnimation<Color>(
+                              AppColors.lightPurple,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        const Text(
+                          'Keep working towards your academic goals!',
+                          style: TextStyle(color: Colors.white70),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: () {
-                        _showLogSessionDialog(context);
-                      },
-                      icon: const Icon(Icons.play_arrow),
-                      label: const Text('Log Session'),
-                    ),
-                  ),
-                ],
-              ),
 
-              const SizedBox(height: 30),
+                  const SizedBox(height: 25),
 
-              // MODULE PROGRESS
-              const Text(
-                'Module Progress',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 15),
-
-              _ModuleProgressCard(
-                module: 'Technical Programming III',
-                code: 'TPG316C',
-                progress: progress.moduleProgress['TPG316C'] ?? 0,
-                onChanged: (value) {
-                  progress.updateModuleProgress('TPG316C', value);
-                },
-              ),
-              _ModuleProgressCard(
-                module: 'Software Engineering',
-                code: 'SOD316C',
-                progress: progress.moduleProgress['SOD316C'] ?? 0,
-                onChanged: (value) {
-                  progress.updateModuleProgress('SOD316C', value);
-                },
-              ),
-              _ModuleProgressCard(
-                module: 'Communication Networks',
-                code: 'CMN316C',
-                progress: progress.moduleProgress['CMN316C'] ?? 0,
-                onChanged: (value) {
-                  progress.updateModuleProgress('CMN316C', value);
-                },
-              ),
-              _ModuleProgressCard(
-                module: 'Information Technology',
-                code: 'ITS316C',
-                progress: progress.moduleProgress['ITS316C'] ?? 0,
-                onChanged: (value) {
-                  progress.updateModuleProgress('ITS316C', value);
-                },
-              ),
-
-              const SizedBox(height: 30),
-
-              // COMPLETED TASKS
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
+                  // STUDY STATISTICS
                   const Text(
-                    'Recently Completed',
+                    'Study Statistics',
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                  TextButton.icon(
-                    onPressed: () => _showAddTaskDialog(context),
-                    icon: const Icon(Icons.add),
-                    label: const Text('Add Task'),
+                  const SizedBox(height: 15),
+
+                  Wrap(
+                    spacing: 15,
+                    runSpacing: 15,
+                    children: [
+                      _StatCard(
+                        title: 'Study Hours',
+                        value: '${progress.studyHours} hrs',
+                        icon: Icons.access_time,
+                      ),
+                      _StatCard(
+                        title: 'Tasks Completed',
+                        value: '${progress.tasksCompleted}',
+                        icon: Icons.task_alt,
+                      ),
+                      _StatCard(
+                        title: 'Current Streak',
+                        value: '${progress.currentStreak} days',
+                        icon: Icons.local_fire_department,
+                      ),
+                      _StatCard(
+                        title: 'Study Sessions',
+                        value: '${progress.studySessions}',
+                        icon: Icons.menu_book,
+                      ),
+                    ],
                   ),
+
+                  const SizedBox(height: 20),
+
+                  // PROGRESS ACTIONS
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: () async {
+                            await progress.addStudyHours(1);
+                          },
+                          icon: const Icon(Icons.add),
+                          label: const Text('Add Study Hour'),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: () {
+                            _showLogSessionDialog(context);
+                          },
+                          icon: const Icon(Icons.play_arrow),
+                          label: const Text('Log Session'),
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 30),
+
+                  // MODULE PROGRESS
+                  const Text(
+                    'Module Progress',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 15),
+
+                  _ModuleProgressCard(
+                    module: 'Technical Programming III',
+                    code: 'TPG316C',
+                    progress: progress.moduleProgress['TPG316C'] ?? 0,
+                    onChanged: (value) {
+                      progress.updateModuleProgress('TPG316C', value);
+                    },
+                  ),
+                  _ModuleProgressCard(
+                    module: 'Software Engineering',
+                    code: 'SOD316C',
+                    progress: progress.moduleProgress['SOD316C'] ?? 0,
+                    onChanged: (value) {
+                      progress.updateModuleProgress('SOD316C', value);
+                    },
+                  ),
+                  _ModuleProgressCard(
+                    module: 'Communication Networks',
+                    code: 'CMN316C',
+                    progress: progress.moduleProgress['CMN316C'] ?? 0,
+                    onChanged: (value) {
+                      progress.updateModuleProgress('CMN316C', value);
+                    },
+                  ),
+                  _ModuleProgressCard(
+                    module: 'Information Technology',
+                    code: 'ITS316C',
+                    progress: progress.moduleProgress['ITS316C'] ?? 0,
+                    onChanged: (value) {
+                      progress.updateModuleProgress('ITS316C', value);
+                    },
+                  ),
+
+                  const SizedBox(height: 30),
+
+                  // COMPLETED TASKS
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Recently Completed',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: () => _showAddTaskDialog(context),
+                        icon: const Icon(Icons.add),
+                        label: const Text('Add Task'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 15),
+
+                  if (progress.completedTasks.isEmpty)
+                    const Text(
+                      'No completed tasks yet.',
+                      style: TextStyle(color: Colors.white60),
+                    )
+                  else
+                    ...progress.completedTasks.map(
+                      (task) => _buildCompletedTask(
+                        task,
+                        progress,
+                      ),
+                    ),
                 ],
               ),
-              const SizedBox(height: 15),
-
-              if (progress.completedTasks.isEmpty)
-                const Text(
-                  'No completed tasks yet.',
-                  style: TextStyle(color: Colors.white60),
-                )
-              else
-                ...progress.completedTasks.map(
-                  (task) => _buildCompletedTask(
-                    task,
-                    progress,
-                  ),
-                ),
-            ],
-          ),
+            ),
+          ],
         );
       },
     );
