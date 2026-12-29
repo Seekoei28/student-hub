@@ -198,280 +198,297 @@ class _NoticeboardScreenState extends State<NoticeboardScreen> {
       builder: (context, noticeViewModel, child) {
         final notices = noticeViewModel.filteredNotices;
 
-        return SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // PAGE HEADER
-              Row(
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            // NOTICEBOARD BACKGROUND
+            Image.asset(
+              'assets/images/noticeboard_background.png',
+              fit: BoxFit.cover,
+            ),
+
+            // DARK OVERLAY
+            Container(
+              color: Colors.black.withValues(alpha: 0.68),
+            ),
+
+            // EXISTING NOTICEBOARD CONTENT
+            SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Expanded(
-                    child: Text(
-                      'Noticeboard',
-                      style: TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                  // PAGE HEADER
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Noticeboard',
+                          style: TextStyle(
+                            fontSize: 28,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () =>
-                        _showAddNoticeDialog(context),
-                    icon: const Icon(
-                      Icons.add_circle,
-                      color: AppColors.primary,
-                      size: 32,
-                    ),
-                    tooltip: 'Add Notice',
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 8),
-
-              const Text(
-                'Stay updated with the latest campus announcements.',
-                style: TextStyle(color: Colors.white60),
-              ),
-
-              const SizedBox(height: 25),
-
-              // FEATURED ANNOUNCEMENT
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(22),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(18),
-                  gradient: const LinearGradient(
-                    colors: [
-                      AppColors.gradientStart,
-                      AppColors.gradientEnd,
+                      IconButton(
+                        onPressed: () =>
+                            _showAddNoticeDialog(context),
+                        icon: const Icon(
+                          Icons.add_circle,
+                          color: AppColors.primary,
+                          size: 32,
+                        ),
+                        tooltip: 'Add Notice',
+                      ),
                     ],
                   ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Row(
+
+                  const SizedBox(height: 8),
+
+                  const Text(
+                    'Stay updated with the latest campus announcements.',
+                    style: TextStyle(color: Colors.white60),
+                  ),
+
+                  const SizedBox(height: 25),
+
+                  // FEATURED ANNOUNCEMENT
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(22),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(18),
+                      gradient: const LinearGradient(
+                        colors: [
+                          AppColors.gradientStart,
+                          AppColors.gradientEnd,
+                        ],
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(
-                          Icons.campaign,
-                          color: AppColors.lightPurple,
-                          size: 27,
+                        const Row(
+                          children: [
+                            Icon(
+                              Icons.campaign,
+                              color: AppColors.lightPurple,
+                              size: 27,
+                            ),
+                            SizedBox(width: 10),
+                            Text(
+                              'CAMPUS ANNOUNCEMENTS',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 1,
+                              ),
+                            ),
+                          ],
                         ),
-                        SizedBox(width: 10),
-                        Text(
-                          'CAMPUS ANNOUNCEMENTS',
+                        const SizedBox(height: 18),
+                        const Text(
+                          'Stay Informed!',
                           style: TextStyle(
                             color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 1,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 18),
-                    const Text(
-                      'Stay Informed!',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 23,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Check the noticeboard regularly so you never '
-                      'miss important academic updates, examination '
-                      'information and campus announcements.',
-                      style: TextStyle(
-                        color: Colors.white70,
-                        fontSize: 14,
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.mark_email_unread_outlined,
-                          color: Colors.white,
-                          size: 20,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          '${noticeViewModel.unreadCount} unread notices',
-                          style: const TextStyle(
-                            color: Colors.white,
+                            fontSize: 23,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Check the noticeboard regularly so you never '
+                          'miss important academic updates, examination '
+                          'information and campus announcements.',
+                          style: TextStyle(
+                            color: Colors.white70,
+                            fontSize: 14,
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.mark_email_unread_outlined,
+                              color: Colors.white,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              '${noticeViewModel.unreadCount} unread notices',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
                       ],
                     ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 28),
-
-              // SEARCH
-              TextField(
-                controller: _searchController,
-                onChanged: noticeViewModel.searchNotices,
-                style: const TextStyle(color: Colors.white),
-                decoration: InputDecoration(
-                  hintText: 'Search notices...',
-                  hintStyle:
-                      const TextStyle(color: Colors.white54),
-                  prefixIcon: const Icon(
-                    Icons.search,
-                    color: AppColors.lightPurple,
                   ),
-                  suffixIcon: _searchController.text.isNotEmpty
-                      ? IconButton(
-                          onPressed: () {
-                            _searchController.clear();
-                            noticeViewModel.searchNotices('');
-                          },
-                          icon: const Icon(
-                            Icons.close,
-                            color: Colors.white60,
-                          ),
-                        )
-                      : null,
-                  filled: true,
-                  fillColor: AppColors.card,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
-              ),
 
-              const SizedBox(height: 22),
+                  const SizedBox(height: 28),
 
-              // CATEGORY FILTERS
-              const Text(
-                'Categories',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 19,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-
-              const SizedBox(height: 14),
-
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    'All Notices',
-                    'Academic',
-                    'Examinations',
-                    'General',
-                  ].map((category) {
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 10),
-                      child: _CategoryChip(
-                        title: category,
-                        selected:
-                            noticeViewModel.selectedCategory ==
-                                category,
-                        onTap: () {
-                          noticeViewModel.setCategory(category);
-                        },
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ),
-
-              const SizedBox(height: 25),
-
-              // NOTICE LIST HEADER
-              Row(
-                children: [
-                  const Expanded(
-                    child: Text(
-                      'Latest Notices',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  Text(
-                    '${notices.length} notices',
-                    style: const TextStyle(
-                      color: Colors.white54,
-                      fontSize: 12,
-                    ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 16),
-
-              // NOTICE LIST
-              if (notices.isEmpty)
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(30),
-                  decoration: BoxDecoration(
-                    color: AppColors.card,
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                  child: const Column(
-                    children: [
-                      Icon(
-                        Icons.notifications_off_outlined,
+                  // SEARCH
+                  TextField(
+                    controller: _searchController,
+                    onChanged: noticeViewModel.searchNotices,
+                    style: const TextStyle(color: Colors.white),
+                    decoration: InputDecoration(
+                      hintText: 'Search notices...',
+                      hintStyle:
+                          const TextStyle(color: Colors.white54),
+                      prefixIcon: const Icon(
+                        Icons.search,
                         color: AppColors.lightPurple,
-                        size: 45,
                       ),
-                      SizedBox(height: 12),
-                      Text(
-                        'No notices found',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
+                      suffixIcon: _searchController.text.isNotEmpty
+                          ? IconButton(
+                              onPressed: () {
+                                _searchController.clear();
+                                noticeViewModel.searchNotices('');
+                              },
+                              icon: const Icon(
+                                Icons.close,
+                                color: Colors.white60,
+                              ),
+                            )
+                          : null,
+                      filled: true,
+                      fillColor: AppColors.card,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 22),
+
+                  // CATEGORY FILTERS
+                  const Text(
+                    'Categories',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 19,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+
+                  const SizedBox(height: 14),
+
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        'All Notices',
+                        'Academic',
+                        'Examinations',
+                        'General',
+                      ].map((category) {
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 10),
+                          child: _CategoryChip(
+                            title: category,
+                            selected:
+                                noticeViewModel.selectedCategory ==
+                                    category,
+                            onTap: () {
+                              noticeViewModel.setCategory(category);
+                            },
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+
+                  const SizedBox(height: 25),
+
+                  // NOTICE LIST HEADER
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Latest Notices',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
-                      SizedBox(height: 6),
                       Text(
-                        'Try another search or category.',
-                        style: TextStyle(
+                        '${notices.length} notices',
+                        style: const TextStyle(
                           color: Colors.white54,
-                          fontSize: 13,
+                          fontSize: 12,
                         ),
-                        textAlign: TextAlign.center,
                       ),
                     ],
                   ),
-                )
-              else
-                ...notices.map(
-                  (notice) => _NoticeCard(
-                    notice: notice,
-                    onToggleRead: () {
-                      noticeViewModel.toggleReadStatus(notice.id);
-                    },
-                    onDelete: () {
-                      noticeViewModel.deleteNotice(notice.id);
 
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Notice deleted.'),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-            ],
-          ),
+                  const SizedBox(height: 16),
+
+                  // NOTICE LIST
+                  if (notices.isEmpty)
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(30),
+                      decoration: BoxDecoration(
+                        color: AppColors.card,
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                      child: const Column(
+                        children: [
+                          Icon(
+                            Icons.notifications_off_outlined,
+                            color: AppColors.lightPurple,
+                            size: 45,
+                          ),
+                          SizedBox(height: 12),
+                          Text(
+                            'No notices found',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                          ),
+                          SizedBox(height: 6),
+                          Text(
+                            'Try another search or category.',
+                            style: TextStyle(
+                              color: Colors.white54,
+                              fontSize: 13,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    ...notices.map(
+                      (notice) => _NoticeCard(
+                        notice: notice,
+                        onToggleRead: () {
+                          noticeViewModel.toggleReadStatus(notice.id);
+                        },
+                        onDelete: () {
+                          noticeViewModel.deleteNotice(notice.id);
+
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Notice deleted.'),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
         );
       },
     );

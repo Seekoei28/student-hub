@@ -16,156 +16,173 @@ class ApplicationsScreen extends StatelessWidget {
     final opportunities = applicationViewModel.opportunities;
     final applications = applicationViewModel.applications;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'My Applications',
-            style: TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Explore opportunities and manage your applications.',
-            style: TextStyle(color: Colors.white60),
-          ),
-          const SizedBox(height: 25),
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        // APPLICATIONS BACKGROUND
+        Image.asset(
+          'assets/images/applications_background.png',
+          fit: BoxFit.cover,
+        ),
 
-          // APPLICATION SUMMARY
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
+        // DARK OVERLAY
+        Container(
+          color: Colors.black.withValues(alpha: 0.68),
+        ),
+
+        // EXISTING APPLICATIONS CONTENT
+        SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _SummaryCard(
-                title: 'Total',
-                value: applicationViewModel.totalApplications
-                    .toString()
-                    .padLeft(2, '0'),
-                icon: Icons.assignment,
+              const Text(
+                'My Applications',
+                style: TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                ),
               ),
-              _SummaryCard(
-                title: 'Pending',
-                value: applicationViewModel.pendingApplications
-                    .toString()
-                    .padLeft(2, '0'),
-                icon: Icons.hourglass_top,
+              const SizedBox(height: 8),
+              const Text(
+                'Explore opportunities and manage your applications.',
+                style: TextStyle(color: Colors.white60),
               ),
-              _SummaryCard(
-                title: 'Approved',
-                value: applicationViewModel.approvedApplications
-                    .toString()
-                    .padLeft(2, '0'),
-                icon: Icons.check_circle,
-              ),
-            ],
-          ),
+              const SizedBox(height: 25),
 
-          const SizedBox(height: 30),
-
-          // AVAILABLE OPPORTUNITIES
-          const Text(
-            'Available Opportunities',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 15),
-
-          ...opportunities.map((opportunity) {
-            final hasApplied =
-                applicationViewModel.hasApplied(opportunity.id);
-
-            return _OpportunityCard(
-              title: opportunity.title,
-              module: opportunity.module,
-              level: opportunity.academicLevel,
-              icon: _getOpportunityIcon(opportunity.moduleCode),
-              hasApplied: hasApplied,
-              onApply: () {
-                final success = applicationViewModel
-                    .applyForOpportunity(opportunity.id);
-
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      success
-                          ? 'Application submitted successfully!'
-                          : 'You have already applied for this opportunity.',
-                    ),
-                    backgroundColor:
-                        success ? Colors.green : Colors.orange,
-                  ),
-                );
-              },
-            );
-          }),
-
-          const SizedBox(height: 30),
-
-          // RECENT APPLICATIONS
-          const Text(
-            'Recent Applications',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 15),
-
-          if (applications.isEmpty)
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(25),
-              decoration: BoxDecoration(
-                color: AppColors.card,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: const Column(
+              // APPLICATION SUMMARY
+              Wrap(
+                spacing: 12,
+                runSpacing: 12,
                 children: [
-                  Icon(
-                    Icons.assignment_outlined,
-                    color: AppColors.lightPurple,
-                    size: 40,
+                  _SummaryCard(
+                    title: 'Total',
+                    value: applicationViewModel.totalApplications
+                        .toString()
+                        .padLeft(2, '0'),
+                    icon: Icons.assignment,
                   ),
-                  SizedBox(height: 12),
-                  Text(
-                    'No applications yet',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 15,
-                    ),
+                  _SummaryCard(
+                    title: 'Pending',
+                    value: applicationViewModel.pendingApplications
+                        .toString()
+                        .padLeft(2, '0'),
+                    icon: Icons.hourglass_top,
                   ),
-                  SizedBox(height: 6),
-                  Text(
-                    'Apply for an available opportunity to see it here.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: Colors.white60,
-                      fontSize: 12,
-                    ),
+                  _SummaryCard(
+                    title: 'Approved',
+                    value: applicationViewModel.approvedApplications
+                        .toString()
+                        .padLeft(2, '0'),
+                    icon: Icons.check_circle,
                   ),
                 ],
               ),
-            )
-          else
-            ...applications.map((application) {
-              return _ApplicationCard(
-                title: application.title,
-                module: application.moduleCode,
-                status: application.status,
-              );
-            }),
-        ],
-      ),
+
+              const SizedBox(height: 30),
+
+              // AVAILABLE OPPORTUNITIES
+              const Text(
+                'Available Opportunities',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 15),
+
+              ...opportunities.map((opportunity) {
+                final hasApplied =
+                    applicationViewModel.hasApplied(opportunity.id);
+
+                return _OpportunityCard(
+                  title: opportunity.title,
+                  module: opportunity.module,
+                  level: opportunity.academicLevel,
+                  icon: _getOpportunityIcon(opportunity.moduleCode),
+                  hasApplied: hasApplied,
+                  onApply: () {
+                    final success = applicationViewModel
+                        .applyForOpportunity(opportunity.id);
+
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          success
+                              ? 'Application submitted successfully!'
+                              : 'You have already applied for this opportunity.',
+                        ),
+                        backgroundColor:
+                            success ? Colors.green : Colors.orange,
+                      ),
+                    );
+                  },
+                );
+              }),
+
+              const SizedBox(height: 30),
+
+              // RECENT APPLICATIONS
+              const Text(
+                'Recent Applications',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 15),
+
+              if (applications.isEmpty)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(25),
+                  decoration: BoxDecoration(
+                    color: AppColors.card,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Column(
+                    children: [
+                      Icon(
+                        Icons.assignment_outlined,
+                        color: AppColors.lightPurple,
+                        size: 40,
+                      ),
+                      SizedBox(height: 12),
+                      Text(
+                        'No applications yet',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15,
+                        ),
+                      ),
+                      SizedBox(height: 6),
+                      Text(
+                        'Apply for an available opportunity to see it here.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Colors.white60,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                ...applications.map((application) {
+                  return _ApplicationCard(
+                    title: application.title,
+                    module: application.moduleCode,
+                    status: application.status,
+                  );
+                }),
+            ],
+          ),
+        ),
+      ],
     );
   }
 

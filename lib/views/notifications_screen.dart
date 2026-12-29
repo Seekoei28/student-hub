@@ -33,7 +33,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         return Scaffold(
           backgroundColor: AppColors.background,
           appBar: AppBar(
-            backgroundColor: AppColors.background,
+            backgroundColor: Colors.transparent,
             elevation: 0,
             title: const Text(
               'Notifications',
@@ -53,7 +53,24 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 ),
             ],
           ),
-          body: _buildBody(viewModel),
+          body: Stack(
+            fit: StackFit.expand,
+            children: [
+              // Notifications background image.
+              Image.asset(
+                'assets/images/notifications_background.png',
+                fit: BoxFit.cover,
+              ),
+
+              // Dark overlay for readability.
+              Container(
+                color: Colors.black.withValues(alpha: 0.68),
+              ),
+
+              // Existing notifications content.
+              _buildBody(viewModel),
+            ],
+          ),
         );
       },
     );

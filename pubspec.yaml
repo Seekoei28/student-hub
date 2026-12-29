@@ -68,6 +68,12 @@ flutter:
     - assets/images/notes_background.png
     - assets/images/progress_background.png
     - assets/images/module_registration_background.png
+    - assets/images/assignment_background.png
+    - assets/images/goals_background.png
+    - assets/images/events_background.png
+    - assets/images/applications_background.png
+    - assets/images/noticeboard_background.png
+    - assets/images/notifications_background.png
 
   # To add assets to your application, add an assets section, like this:
   # assets:

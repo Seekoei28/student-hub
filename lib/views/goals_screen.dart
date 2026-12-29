@@ -33,215 +33,232 @@ class _GoalsScreenState extends State<GoalsScreen> {
           return true;
         }).toList();
 
-        return SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'My Goals',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-              ),
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            // Goals screen background image.
+            Image.asset(
+              'assets/images/goals_background.png',
+              fit: BoxFit.cover,
+            ),
 
-              const SizedBox(height: 8),
+            // Dark overlay to keep the content readable.
+            Container(
+              color: Colors.black.withValues(alpha: 0.68),
+            ),
 
-              const Text(
-                'Set targets, track progress and achieve your ambitions.',
-                style: TextStyle(color: Colors.white60),
-              ),
-
-              const SizedBox(height: 24),
-
-              // SUMMARY CARDS
-              Wrap(
-                spacing: 15,
-                runSpacing: 15,
+            // Existing Goals screen content.
+            SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _SummaryCard(
-                    title: 'Total Goals',
-                    value: '${viewModel.totalGoals}',
-                    icon: Icons.flag,
+                  const Text(
+                    'My Goals',
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
                   ),
-                  _SummaryCard(
-                    title: 'Active Goals',
-                    value: '${viewModel.activeCount}',
-                    icon: Icons.track_changes,
+
+                  const SizedBox(height: 8),
+
+                  const Text(
+                    'Set targets, track progress and achieve your ambitions.',
+                    style: TextStyle(color: Colors.white60),
                   ),
-                  _SummaryCard(
-                    title: 'Completed',
-                    value: '${viewModel.completedCount}',
-                    icon: Icons.check_circle,
+
+                  const SizedBox(height: 24),
+
+                  // SUMMARY CARDS
+                  Wrap(
+                    spacing: 15,
+                    runSpacing: 15,
+                    children: [
+                      _SummaryCard(
+                        title: 'Total Goals',
+                        value: '${viewModel.totalGoals}',
+                        icon: Icons.flag,
+                      ),
+                      _SummaryCard(
+                        title: 'Active Goals',
+                        value: '${viewModel.activeCount}',
+                        icon: Icons.track_changes,
+                      ),
+                      _SummaryCard(
+                        title: 'Completed',
+                        value: '${viewModel.completedCount}',
+                        icon: Icons.check_circle,
+                      ),
+                    ],
                   ),
+
+                  const SizedBox(height: 25),
+
+                  // CREATE GOAL BUTTON
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: viewModel.isLoading
+                          ? null
+                          : () => _showGoalDialog(context),
+                      icon: const Icon(Icons.add),
+                      label: const Text('Create New Goal'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.all(16),
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 25),
+
+                  // FILTERS
+                  Wrap(
+                    spacing: 10,
+                    children: ['All', 'Active', 'Completed'].map((filter) {
+                      final selected = _selectedFilter == filter;
+
+                      return ChoiceChip(
+                        label: Text(filter),
+                        selected: selected,
+                        selectedColor: AppColors.primary,
+                        backgroundColor: AppColors.card,
+                        labelStyle: TextStyle(
+                          color: selected ? Colors.white : Colors.white70,
+                        ),
+                        onSelected: (_) {
+                          setState(() {
+                            _selectedFilter = filter;
+                          });
+                        },
+                      );
+                    }).toList(),
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  // GOAL LIST
+
+                  // Show loading indicator while fetching goals.
+                  if (viewModel.isLoading)
+                    const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(30),
+                        child: CircularProgressIndicator(
+                          color: AppColors.lightPurple,
+                        ),
+                      ),
+                    )
+
+                  // Show database errors and allow retrying.
+                  else if (viewModel.errorMessage != null)
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(25),
+                      decoration: BoxDecoration(
+                        color: AppColors.card,
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                      child: Column(
+                        children: [
+                          const Icon(
+                            Icons.cloud_off,
+                            color: Colors.orangeAccent,
+                            size: 40,
+                          ),
+                          const SizedBox(height: 12),
+                          const Text(
+                            'Unable to load goals',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            viewModel.errorMessage!,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: Colors.white60,
+                              fontSize: 12,
+                            ),
+                          ),
+                          const SizedBox(height: 15),
+                          ElevatedButton.icon(
+                            onPressed: () {
+                              viewModel.fetchGoals();
+                            },
+                            icon: const Icon(Icons.refresh),
+                            label: const Text('Try Again'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              foregroundColor: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+
+                  // Show empty state when no goals exist.
+                  else if (goals.isEmpty)
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(30),
+                      decoration: BoxDecoration(
+                        color: AppColors.card,
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                      child: const Column(
+                        children: [
+                          Icon(
+                            Icons.flag_outlined,
+                            color: AppColors.lightPurple,
+                            size: 45,
+                          ),
+                          SizedBox(height: 12),
+                          Text(
+                            'No goals found',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          SizedBox(height: 6),
+                          Text(
+                            'Create a goal and start tracking your progress.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: Colors.white60),
+                          ),
+                        ],
+                      ),
+                    )
+
+                  // Display goals fetched from Supabase.
+                  else
+                    ...goals.map(
+                      (goal) => _GoalCard(
+                        goal: goal,
+                        onProgressChanged: (value) {
+                          viewModel.updateProgress(goal.id, value);
+                        },
+                        onEdit: () => _showGoalDialog(
+                          context,
+                          goal: goal,
+                        ),
+                        onDelete: () => _confirmDelete(
+                          context,
+                          goal,
+                          viewModel,
+                        ),
+                      ),
+                    ),
                 ],
               ),
-
-              const SizedBox(height: 25),
-
-              // CREATE GOAL BUTTON
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: viewModel.isLoading
-                      ? null
-                      : () => _showGoalDialog(context),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Create New Goal'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.all(16),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 25),
-
-              // FILTERS
-              Wrap(
-                spacing: 10,
-                children: ['All', 'Active', 'Completed'].map((filter) {
-                  final selected = _selectedFilter == filter;
-
-                  return ChoiceChip(
-                    label: Text(filter),
-                    selected: selected,
-                    selectedColor: AppColors.primary,
-                    backgroundColor: AppColors.card,
-                    labelStyle: TextStyle(
-                      color: selected ? Colors.white : Colors.white70,
-                    ),
-                    onSelected: (_) {
-                      setState(() {
-                        _selectedFilter = filter;
-                      });
-                    },
-                  );
-                }).toList(),
-              ),
-
-              const SizedBox(height: 20),
-
-              // GOAL LIST
-
-              // Show loading indicator while fetching goals.
-              if (viewModel.isLoading)
-                const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(30),
-                    child: CircularProgressIndicator(
-                      color: AppColors.lightPurple,
-                    ),
-                  ),
-                )
-
-              // Show database errors and allow retrying.
-              else if (viewModel.errorMessage != null)
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(25),
-                  decoration: BoxDecoration(
-                    color: AppColors.card,
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                  child: Column(
-                    children: [
-                      const Icon(
-                        Icons.cloud_off,
-                        color: Colors.orangeAccent,
-                        size: 40,
-                      ),
-                      const SizedBox(height: 12),
-                      const Text(
-                        'Unable to load goals',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        viewModel.errorMessage!,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Colors.white60,
-                          fontSize: 12,
-                        ),
-                      ),
-                      const SizedBox(height: 15),
-                      ElevatedButton.icon(
-                        onPressed: () {
-                          viewModel.fetchGoals();
-                        },
-                        icon: const Icon(Icons.refresh),
-                        label: const Text('Try Again'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          foregroundColor: Colors.white,
-                        ),
-                      ),
-                    ],
-                  ),
-                )
-
-              // Show empty state when no goals exist.
-              else if (goals.isEmpty)
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(30),
-                  decoration: BoxDecoration(
-                    color: AppColors.card,
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                  child: const Column(
-                    children: [
-                      Icon(
-                        Icons.flag_outlined,
-                        color: AppColors.lightPurple,
-                        size: 45,
-                      ),
-                      SizedBox(height: 12),
-                      Text(
-                        'No goals found',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      SizedBox(height: 6),
-                      Text(
-                        'Create a goal and start tracking your progress.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.white60),
-                      ),
-                    ],
-                  ),
-                )
-
-              // Display goals fetched from Supabase.
-              else
-                ...goals.map(
-                  (goal) => _GoalCard(
-                    goal: goal,
-                    onProgressChanged: (value) {
-                      viewModel.updateProgress(goal.id, value);
-                    },
-                    onEdit: () => _showGoalDialog(
-                      context,
-                      goal: goal,
-                    ),
-                    onDelete: () => _confirmDelete(
-                      context,
-                      goal,
-                      viewModel,
-                    ),
-                  ),
-                ),
-            ],
-          ),
+            ),
+          ],
         );
       },
     );
@@ -262,8 +279,8 @@ class _GoalsScreenState extends State<GoalsScreen> {
 
     String category = goal?.category ?? 'Academic';
 
-    DateTime deadline = goal?.deadline ??
-        DateTime.now().add(const Duration(days: 7));
+    DateTime deadline =
+        goal?.deadline ?? DateTime.now().add(const Duration(days: 7));
 
     // Get the ViewModel before opening the asynchronous dialog.
     final viewModel = context.read<GoalViewModel>();

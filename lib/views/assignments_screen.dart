@@ -393,88 +393,107 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
         icon: const Icon(Icons.add),
         label: const Text('Add Assignment'),
       ),
-      body: Consumer<AssignmentViewModel>(
-        builder: (context, viewModel, child) {
-          final assignments = viewModel.assignments;
 
-          return RefreshIndicator(
-            color: _primaryColor,
-            onRefresh: viewModel.loadAssignments,
-            child: ListView(
-              padding: const EdgeInsets.all(24),
-              children: [
-                const Text(
-                  'Assignments',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Manage your coursework and keep track of deadlines.',
-                  style: TextStyle(color: Colors.white70),
-                ),
-                const SizedBox(height: 24),
+      // Background image and existing assignment content.
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          // Custom Assignments background.
+          Image.asset(
+            'assets/images/assignment_background.png',
+            fit: BoxFit.cover,
+          ),
 
-                // Assignment summary cards.
-                Row(
+          // Dark overlay to keep text readable.
+          Container(
+            color: Colors.black.withValues(alpha: 0.68),
+          ),
+
+          // Existing assignments functionality.
+          Consumer<AssignmentViewModel>(
+            builder: (context, viewModel, child) {
+              final assignments = viewModel.assignments;
+
+              return RefreshIndicator(
+                color: _primaryColor,
+                onRefresh: viewModel.loadAssignments,
+                child: ListView(
+                  padding: const EdgeInsets.all(24),
                   children: [
-                    Expanded(
-                      child: _summaryCard(
-                        'Active',
-                        viewModel.activeAssignmentsCount,
-                        Icons.assignment_outlined,
-                        _lightPurple,
+                    const Text(
+                      'Assignments',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 28,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _summaryCard(
-                        'Submitted',
-                        viewModel.submittedAssignmentsCount,
-                        Icons.task_alt,
-                        Colors.greenAccent,
-                      ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Manage your coursework and keep track of deadlines.',
+                      style: TextStyle(color: Colors.white70),
                     ),
+                    const SizedBox(height: 24),
+
+                    // Assignment summary cards.
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _summaryCard(
+                            'Active',
+                            viewModel.activeAssignmentsCount,
+                            Icons.assignment_outlined,
+                            _lightPurple,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _summaryCard(
+                            'Submitted',
+                            viewModel.submittedAssignmentsCount,
+                            Icons.task_alt,
+                            Colors.greenAccent,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+
+                    if (viewModel.isLoading)
+                      const Padding(
+                        padding: EdgeInsets.all(40),
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            color: _primaryColor,
+                          ),
+                        ),
+                      )
+                    else if (viewModel.errorMessage != null)
+                      _errorSection(viewModel)
+                    else if (assignments.isEmpty)
+                      _emptySection()
+                    else ...[
+                      Text(
+                        'Your Assignments (${assignments.length})',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+
+                      ...assignments.map(
+                        (assignment) => _assignmentCard(assignment),
+                      ),
+                      const SizedBox(height: 80),
+                    ],
                   ],
                 ),
-                const SizedBox(height: 24),
-
-                if (viewModel.isLoading)
-                  const Padding(
-                    padding: EdgeInsets.all(40),
-                    child: Center(
-                      child: CircularProgressIndicator(
-                        color: _primaryColor,
-                      ),
-                    ),
-                  )
-                else if (viewModel.errorMessage != null)
-                  _errorSection(viewModel)
-                else if (assignments.isEmpty)
-                  _emptySection()
-                else ...[
-                  Text(
-                    'Your Assignments (${assignments.length})',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-
-                  ...assignments.map(
-                    (assignment) => _assignmentCard(assignment),
-                  ),
-                  const SizedBox(height: 80),
-                ],
-              ],
-            ),
-          );
-        },
+              );
+            },
+          ),
+        ],
       ),
     );
   }
